@@ -1,13 +1,11 @@
 #!/bin/bash
-# Dompet PostgreSQL backup script
-# Dumps the database and keeps the last 7 days
-
+# Dompet SQLite backup — just copy the db file
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 BACKUP_DIR="$HOME/backups"
-FILENAME="dompet_$(date +%Y%m%d_%H%M%S).sql.gz"
+DB_PATH="${1:-$SCRIPT_DIR/../packages/server/prisma/dompet.db}"
+FILENAME="dompet_$(date +%Y%m%d_%H%M%S).db"
 
-pg_dump -h localhost -p 5433 -U dompet dompet | gzip > "$BACKUP_DIR/$FILENAME"
-
-# Prune backups older than 7 days
-find "$BACKUP_DIR" -name "dompet_*.sql.gz" -mtime +7 -delete
-
+mkdir -p "$BACKUP_DIR"
+cp "$DB_PATH" "$BACKUP_DIR/$FILENAME"
+find "$BACKUP_DIR" -name "dompet_*.db" -mtime +7 -delete
 echo "Backup saved: $BACKUP_DIR/$FILENAME ($(du -h "$BACKUP_DIR/$FILENAME" | cut -f1))"
