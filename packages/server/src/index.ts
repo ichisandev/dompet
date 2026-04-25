@@ -1,0 +1,36 @@
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import { resolve } from 'path';
+import { existsSync } from 'fs';
+import { accountsRouter } from './routes/accounts';
+import { categoriesRouter } from './routes/categories';
+import { labelsRouter } from './routes/labels';
+import { transactionsRouter } from './routes/transactions';
+import { dashboardRouter } from './routes/dashboard';
+import { reconcileRouter } from './routes/reconcile';
+
+dotenv.config();
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+app.get('/health', (_req, res) => { res.json({ status: 'ok' }); });
+
+app.use('/api/accounts', accountsRouter);
+app.use('/api/categories', categoriesRouter);
+app.use('/api/labels', labelsRouter);
+app.use('/api/transactions', transactionsRouter);
+app.use('/api/dashboard', dashboardRouter);
+app.use('/api/reconcile', reconcileRouter);
+
+// Serve web app in production
+const webDist = resolve(__dirname, '../../web/dist');
+if (existsSync(webDist)) {
+  app.use(express.static(webDist));
+  app.get('*', (_req, res) => res.sendFile(resolve(webDist, 'index.html')));
+}
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

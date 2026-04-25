@@ -1,0 +1,12 @@
+{
+  "name": "dompet",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "dev:server": "npm run dev -w @dompet/server",
+    "dev:web": "npm run dev -w @dompet/web",
+    "seed": "npm run seed -w @dompet/server",
+    "db:migrate": "npm run db:migrate -w @dompet/server",
+    "db:generate": "npm run db:generate -w @dompet/server"
+  }
+}

@@ -1,0 +1,54 @@
+const BASE = '/api';
+
+async function request<T>(path: string, opts?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export const api = {
+  // Accounts
+  getAccounts: () => request<any[]>('/accounts'),
+  createAccount: (data: any) => request<any>('/accounts', { method: 'POST', body: JSON.stringify(data) }),
+
+  // Categories
+  getCategories: () => request<any[]>('/categories'),
+  createCategory: (data: any) => request<any>('/categories', { method: 'POST', body: JSON.stringify(data) }),
+
+  // Labels
+  getLabels: () => request<any[]>('/labels'),
+  createLabel: (data: any) => request<any>('/labels', { method: 'POST', body: JSON.stringify(data) }),
+
+  // Transactions
+  getTransactions: (params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<{ data: any[]; total: number; page: number; totalPages: number }>(`/transactions${qs}`);
+  },
+  createTransaction: (data: any) => request<any>('/transactions', { method: 'POST', body: JSON.stringify(data) }),
+  updateTransaction: (id: string, data: any) => request<any>(`/transactions/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteTransaction: (id: string) => request<any>(`/transactions/${id}`, { method: 'DELETE' }),
+
+  // Dashboard
+  getBalances: () => request<any[]>('/dashboard/balances'),
+  getExpenseStructure: (params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<any[]>(`/dashboard/expense-structure${qs}`);
+  },
+  getCashflow: (params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<any[]>(`/dashboard/cashflow${qs}`);
+  },
+  getRecent: (limit = 10) => request<any[]>(`/dashboard/recent?limit=${limit}`),
+  getSummary: (params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<{ income: number; expenses: number; net: number }>(`/dashboard/summary${qs}`);
+  },
+
+  // Reconciliation
+  getReconciliations: () => request<any[]>('/reconcile'),
+  reconcile: (data: { accountId: string; actualBalance: number }) =>
+    request<any>('/reconcile', { method: 'POST', body: JSON.stringify(data) }),
+};

@@ -1,0 +1,97 @@
+import { Router } from 'express';
+import { prisma } from '../db';
+import { dashboardQuerySchema } from '@dompet/shared';
+
+export const dashboardRouter = Router();
+
+dashboardRouter.get('/balances', async (_req, res) => {
+  const accounts = await prisma.account.findMany();
+  const balances = await Promise.all(
+    accounts.map(async (a) => {
+      const result = await prisma.transaction.aggregate({
+        where: { accountId: a.id, deletedAt: null },
+        _sum: { amount: true },
+      });
+      return { ...a, balance: result._sum.amount || 0 };
+    })
+  );
+  res.json(balances);
+});
+
+dashboardRouter.get('/expense-structure', async (req, res) => {
+  const { startDate, endDate } = dashboardQuerySchema.parse(req.query);
+  const where: any = { deletedAt: null, type: 'Expenses' };
+  if (startDate || endDate) {
+    where.date = {};
+    if (startDate) where.date.gte = new Date(startDate);
+    if (endDate) where.date.lte = new Date(endDate);
+  }
+  const result = await prisma.transaction.groupBy({
+    by: ['categoryId'],
+    where,
+    _sum: { amount: true },
+    orderBy: { _sum: { amount: 'asc' } },
+  });
+  const categories = await prisma.category.findMany({ where: { id: { in: result.map((r) => r.categoryId) } } });
+  const catMap = new Map(categories.map((c) => [c.id, c.name]));
+  res.json(result.map((r) => ({ category: catMap.get(r.categoryId), categoryId: r.categoryId, total: Math.abs(r._sum.amount || 0) })));
+});
+
+dashboardRouter.get('/cashflow', async (req, res) => {
+  const { startDate, endDate, granularity } = dashboardQuerySchema.parse(req.query);
+  const where: any = { deletedAt: null };
+  if (startDate || endDate) {
+    where.date = {};
+    if (startDate) where.date.gte = new Date(startDate);
+    if (endDate) where.date.lte = new Date(endDate);
+  }
+  const transactions = await prisma.transaction.findMany({ where, select: { amount: true, type: true, date: true }, orderBy: { date: 'asc' } });
+
+  const buckets = new Map<string, { income: number; expenses: number }>();
+  for (const t of transactions) {
+    const d = new Date(t.date);
+    let key: string;
+    if (granularity === 'weekly') {
+      const day = d.getDay();
+      const monday = new Date(d);
+      monday.setDate(d.getDate() - ((day + 6) % 7));
+      key = monday.toISOString().slice(0, 10);
+    } else {
+      key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+    if (!buckets.has(key)) buckets.set(key, { income: 0, expenses: 0 });
+    const b = buckets.get(key)!;
+    if (t.type === 'Income') b.income += t.amount;
+    else b.expenses += Math.abs(t.amount);
+  }
+
+  res.json([...buckets.entries()].map(([period, data]) => ({ period, ...data })));
+});
+
+dashboardRouter.get('/recent', async (req, res) => {
+  const limit = Math.min(parseInt(req.query.limit as string) || 10, 50);
+  const transactions = await prisma.transaction.findMany({
+    where: { deletedAt: null },
+    include: { account: true, category: true, labels: { include: { label: true } } },
+    orderBy: { date: 'desc' },
+    take: limit,
+  });
+  res.json(transactions);
+});
+
+dashboardRouter.get('/summary', async (req, res) => {
+  const { startDate, endDate } = dashboardQuerySchema.parse(req.query);
+  const where: any = { deletedAt: null };
+  if (startDate || endDate) {
+    where.date = {};
+    if (startDate) where.date.gte = new Date(startDate);
+    if (endDate) where.date.lte = new Date(endDate);
+  }
+  const [income, expenses] = await Promise.all([
+    prisma.transaction.aggregate({ where: { ...where, type: 'Income' }, _sum: { amount: true } }),
+    prisma.transaction.aggregate({ where: { ...where, type: 'Expenses' }, _sum: { amount: true } }),
+  ]);
+  const inc = income._sum.amount || 0;
+  const exp = expenses._sum.amount || 0;
+  res.json({ income: inc, expenses: Math.abs(exp), net: inc + exp });
+});

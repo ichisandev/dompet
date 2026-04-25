@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  currency  String   @default("IDR")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  transactions    Transaction[]
+  reconciliations Reconciliation[]
+
+  @@map("accounts")
+}
+
+model Category {
+  id         String   @id @default(uuid())
+  name       String   @unique
+  envelopeId Int      @default(0) @map("envelope_id")
+  isCustom   Boolean  @default(false) @map("is_custom")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  transactions Transaction[]
+
+  @@map("categories")
+}
+
+model Label {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+
+  transactions TransactionLabel[]
+
+  @@map("labels")
+}
+
+model Transaction {
+  id               String    @id @default(uuid())
+  accountId        String    @map("account_id")
+  categoryId       String    @map("category_id")
+  amount           Float
+  type             String
+  paymentType      String    @default("CASH") @map("payment_type")
+  note             String    @default("")
+  date             DateTime
+  transfer         Boolean   @default(false)
+  payee            String    @default("")
+  warrantyInMonths Int       @default(0) @map("warranty_in_months")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
+
+  account  Account          @relation(fields: [accountId], references: [id])
+  category Category         @relation(fields: [categoryId], references: [id])
+  labels   TransactionLabel[]
+
+  @@map("transactions")
+}
+
+model TransactionLabel {
+  transactionId String @map("transaction_id")
+  labelId       String @map("label_id")
+
+  transaction Transaction @relation(fields: [transactionId], references: [id])
+  label       Label       @relation(fields: [labelId], references: [id])
+
+  @@id([transactionId, labelId])
+  @@map("transaction_labels")
+}
+
+model Reconciliation {
+  id               String   @id @default(uuid())
+  accountId        String   @map("account_id")
+  expectedBalance  Float    @map("expected_balance")
+  actualBalance    Float    @map("actual_balance")
+  adjustmentAmount Float    @map("adjustment_amount")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  account Account @relation(fields: [accountId], references: [id])
+
+  @@map("reconciliations")
+}
