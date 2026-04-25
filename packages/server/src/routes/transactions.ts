@@ -12,7 +12,7 @@ transactionsRouter.get('/', async (req, res) => {
   if (accountId) where.accountId = accountId;
   if (categoryId) where.categoryId = categoryId;
   if (type) where.type = type;
-  if (search) where.note = { contains: search, mode: 'insensitive' };
+  if (search) where.note = { contains: search };
   if (startDate || endDate) {
     where.date = {};
     if (startDate) (where.date as Prisma.DateTimeFilter).gte = new Date(startDate);
