@@ -37,6 +37,33 @@ transactionsRouter.get('/', async (req, res) => {
   res.json({ data: transactions, total, page: parseInt(page) || 1, totalPages: Math.ceil(total / take) });
 });
 
+transactionsRouter.get('/export', async (req, res) => {
+  const { accountId, categoryId, type, startDate, endDate } = req.query as Record<string, string>;
+  const where: Prisma.TransactionWhereInput = { deletedAt: null };
+  if (accountId) where.accountId = accountId;
+  if (categoryId) where.categoryId = categoryId;
+  if (type) where.type = type;
+  if (startDate || endDate) {
+    where.date = {};
+    if (startDate) (where.date as Prisma.DateTimeFilter).gte = new Date(startDate);
+    if (endDate) (where.date as Prisma.DateTimeFilter).lte = new Date(endDate);
+  }
+  const transactions = await prisma.transaction.findMany({
+    where, include: { account: true, category: true },
+    orderBy: { date: 'desc' },
+  });
+  const header = 'Date,Account,Category,Type,Amount,Note,Payee\n';
+  const rows = transactions.map(t => {
+    const date = new Date(t.date).toISOString().slice(0, 10);
+    const note = `"${(t.note || '').replace(/"/g, '""')}"`;
+    const payee = `"${(t.payee || '').replace(/"/g, '""')}"`;
+    return `${date},${t.account?.name},${t.category?.name},${t.type},${t.amount},${note},${payee}`;
+  }).join('\n');
+  res.setHeader('Content-Type', 'text/csv');
+  res.setHeader('Content-Disposition', 'attachment; filename=dompet-export.csv');
+  res.send(header + rows);
+});
+
 transactionsRouter.post('/split', async (req, res) => {
   const { accountId, date, note, type, splits } = req.body;
   if (!splits?.length) return res.status(400).json({ error: 'splits required' });

@@ -54,6 +54,8 @@ export default function Transactions() {
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold">Transactions</h2>
         <div className="flex gap-2">
+          <a href={`/api/transactions/export?${new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([k, v]) => v && k !== 'page' && k !== 'limit'))).toString()}`}
+            className="px-4 py-2 rounded-lg text-sm" style={{ background: theme.surface, color: theme.textMuted }} download>Export CSV</a>
           <button onClick={() => setShowSplit(true)} className="px-4 py-2 rounded-lg text-sm" style={{ background: theme.surface, color: theme.textMuted }}>Split</button>
           <button onClick={() => { setEditing(null); setShowForm(true); }} className="px-4 py-2 rounded-lg text-sm font-semibold" style={{ background: theme.primary, color: theme.bg }}>+ Add</button>
         </div>
