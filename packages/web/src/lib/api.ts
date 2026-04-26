@@ -15,6 +15,7 @@ export const api = {
   createAccount: (data: any) => request<any>('/accounts', { method: 'POST', body: JSON.stringify(data) }),
   updateAccount: (id: string, data: any) => request<any>(`/accounts/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteAccount: (id: string) => request<any>(`/accounts/${id}`, { method: 'DELETE' }),
+  reorderAccounts: (ids: string[]) => request<any>('/accounts/reorder', { method: 'PUT', body: JSON.stringify({ ids }) }),
 
   // Categories
   getCategories: () => request<any[]>('/categories'),

@@ -3,7 +3,7 @@ import { api } from '../lib/api';
 
 import { useTheme } from '../lib/theme';
 import { useCurrency } from '../lib/currency';
-import { Check, X, Trash2, ArrowRightLeft } from 'lucide-react';
+import { Check, X, Trash2, ArrowRightLeft, ChevronUp, ChevronDown } from 'lucide-react';
 
 export default function Accounts() {
   const { theme } = useTheme();
@@ -58,6 +58,15 @@ export default function Accounts() {
     reload();
   };
 
+  const moveAccount = async (idx: number, dir: -1 | 1) => {
+    const ids = accounts.map(a => a.id);
+    const target = idx + dir;
+    if (target < 0 || target >= ids.length) return;
+    [ids[idx], ids[target]] = [ids[target], ids[idx]];
+    await api.reorderAccounts(ids);
+    reload();
+  };
+
   const total = accounts.reduce((s, a) => s + a.balance, 0);
 
   return (
@@ -70,7 +79,7 @@ export default function Accounts() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {accounts.map((a) => {
+        {accounts.map((a, idx) => {
           const c = theme.accent[a.color % theme.accent.length];
           return (
             <div key={a.id} className="rounded-xl p-5" style={{ background: c }}>
@@ -84,6 +93,8 @@ export default function Accounts() {
                     onClick={() => setColorPicking(colorPicking === a.id ? null : a.id)}
                     onDoubleClick={() => { setRenaming(a.id); setRenameValue(a.name); setColorPicking(null); }}>{a.name}</p>
                 )}
+                <button onClick={() => moveAccount(idx, -1)} style={{ color: 'rgba(255,255,255,0.4)' }}><ChevronUp size={14} /></button>
+                <button onClick={() => moveAccount(idx, 1)} style={{ color: 'rgba(255,255,255,0.4)' }}><ChevronDown size={14} /></button>
                 <button onClick={() => deleteAccount(a.id)} style={{ color: 'rgba(255,255,255,0.4)' }}><Trash2 size={14} /></button>
               </div>
               {colorPicking === a.id && (

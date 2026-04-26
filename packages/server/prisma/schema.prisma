@@ -12,6 +12,7 @@ model Account {
   name           String   @unique
   currency       String   @default("IDR")
   color          Int      @default(0)
+  sortOrder      Int      @default(0) @map("sort_order")
   hidden         Boolean  @default(false)
   assetType      String   @default("cash") @map("asset_type")
   initialBalance Float    @default(0) @map("initial_balance")
