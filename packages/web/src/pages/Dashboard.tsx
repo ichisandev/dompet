@@ -38,6 +38,7 @@ export default function Dashboard() {
   const [summary, setSummary] = useState({ income: 0, expenses: 0, net: 0 });
   const [networth, setNetworth] = useState<any[]>([]);
   const [widgets, setWidgets] = useState<string[]>(['summary', 'accounts', 'expenses', 'cashflow', 'networth', 'recent']);
+  const [trends, setTrends] = useState<any[]>([]);
   const [granularity, setGranularity] = useState<Granularity>('monthly');
   const [period, setPeriod] = useState<Period>('year');
   const [cycleDay, setCycleDay] = useState(1);
@@ -48,6 +49,7 @@ export default function Dashboard() {
     api.getBalances().then(setBalances);
     api.getRecent(10).then(setRecent);
     api.getNetworth().then(setNetworth);
+    api.getTrends().then(setTrends).catch(() => {});
     api.getCycleStartDay().then((r) => setCycleDay(r.cycleStartDay)).catch(() => {});
     api.getDashboardWidgets().then((r) => setWidgets(r.widgets)).catch(() => {});
   }, []);
@@ -174,6 +176,25 @@ export default function Dashboard() {
           ) : <p className="text-center py-12" style={{ color: theme.textFaint }}>No data</p>}
         </div>
       </div>
+      )}
+
+      {trends.length > 0 && (
+        <div className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+          <h3 className="font-semibold mb-3">Spending Trends (vs Last Month)</h3>
+          <div className="space-y-1">
+            {trends.slice(0, 8).map((t) => (
+              <div key={t.categoryId} className="flex items-center justify-between text-sm py-1">
+                <span>{t.category}</span>
+                <div className="flex items-center gap-3">
+                  <span style={{ color: theme.textMuted }}>{fmt(t.current)}</span>
+                  <span className="text-xs font-semibold" style={{ color: t.change > 0 ? theme.negative : t.change < 0 ? theme.positive : theme.textFaint }}>
+                    {t.change > 0 ? '↑' : t.change < 0 ? '↓' : '='}{Math.abs(t.change)}%
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
       {widgets.includes('networth') && networth.length > 1 && (

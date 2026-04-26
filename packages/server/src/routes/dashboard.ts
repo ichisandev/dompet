@@ -90,6 +90,40 @@ dashboardRouter.get('/recent', async (req, res) => {
   res.json(transactions);
 });
 
+dashboardRouter.get('/trends', async (_req, res) => {
+  const now = new Date();
+  const thisStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const lastStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const lastEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+
+  const [thisMonth, lastMonth] = await Promise.all([
+    prisma.transaction.groupBy({
+      by: ['categoryId'], where: { deletedAt: null, type: 'Expenses', transfer: false, date: { gte: thisStart }, account: { hidden: false } },
+      _sum: { amount: true },
+    }),
+    prisma.transaction.groupBy({
+      by: ['categoryId'], where: { deletedAt: null, type: 'Expenses', transfer: false, date: { gte: lastStart, lte: lastEnd }, account: { hidden: false } },
+      _sum: { amount: true },
+    }),
+  ]);
+
+  const catIds = [...new Set([...thisMonth.map(r => r.categoryId), ...lastMonth.map(r => r.categoryId)])];
+  const cats = await prisma.category.findMany({ where: { id: { in: catIds } } });
+  const catMap = new Map(cats.map(c => [c.id, c.name]));
+
+  const thisMap = new Map(thisMonth.map(r => [r.categoryId, Math.abs(r._sum.amount || 0)]));
+  const lastMap = new Map(lastMonth.map(r => [r.categoryId, Math.abs(r._sum.amount || 0)]));
+
+  const trends = catIds.map(id => {
+    const current = thisMap.get(id) || 0;
+    const previous = lastMap.get(id) || 0;
+    const change = previous > 0 ? Math.round(((current - previous) / previous) * 100) : (current > 0 ? 100 : 0);
+    return { category: catMap.get(id), categoryId: id, current, previous, change };
+  }).filter(t => t.current > 0 || t.previous > 0).sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
+
+  res.json(trends);
+});
+
 dashboardRouter.get('/networth', async (_req, res) => {
   const accounts = await prisma.account.findMany({ where: { deletedAt: null } });
   const initialTotal = accounts.reduce((s, a) => s + a.initialBalance, 0);

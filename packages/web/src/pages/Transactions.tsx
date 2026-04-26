@@ -173,9 +173,11 @@ export default function Transactions() {
 }
 
 function TransactionForm({ theme, accounts, categories, labels, initial, onSave, onClose }: any) {
+  const lastAcc = localStorage.getItem('dompet-last-account') || accounts[0]?.id || '';
+  const lastCat = localStorage.getItem('dompet-last-category') || categories[0]?.id || '';
   const [form, setForm] = useState({
-    accountId: initial?.accountId || accounts[0]?.id || '',
-    categoryId: initial?.categoryId || categories[0]?.id || '',
+    accountId: initial?.accountId || lastAcc,
+    categoryId: initial?.categoryId || lastCat,
     amount: initial ? Math.abs(initial.amount) : 0,
     type: initial?.type || 'Expenses',
     paymentType: initial?.paymentType || 'CASH',
@@ -187,7 +189,7 @@ function TransactionForm({ theme, accounts, categories, labels, initial, onSave,
     labelIds: initial?.labels?.map((l: any) => l.labelId) || [],
   });
   const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v }));
-  const submit = (e: React.FormEvent) => { e.preventDefault(); onSave({ ...form, amount: form.type === 'Expenses' ? -Math.abs(form.amount) : Math.abs(form.amount) }); };
+  const submit = (e: React.FormEvent) => { e.preventDefault(); localStorage.setItem('dompet-last-account', form.accountId); localStorage.setItem('dompet-last-category', form.categoryId); onSave({ ...form, amount: form.type === 'Expenses' ? -Math.abs(form.amount) : Math.abs(form.amount) }); };
   const inp = { background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14, width: '100%' };
 
   return (
