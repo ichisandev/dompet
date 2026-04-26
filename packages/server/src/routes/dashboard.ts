@@ -90,6 +90,27 @@ dashboardRouter.get('/recent', async (req, res) => {
   res.json(transactions);
 });
 
+dashboardRouter.get('/savings-rate', async (_req, res) => {
+  const transactions = await prisma.transaction.findMany({
+    where: { deletedAt: null, transfer: false, account: { hidden: false } },
+    select: { amount: true, type: true, date: true },
+    orderBy: { date: 'asc' },
+  });
+  const buckets = new Map<string, { income: number; expenses: number }>();
+  for (const t of transactions) {
+    const d = new Date(t.date);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    if (!buckets.has(key)) buckets.set(key, { income: 0, expenses: 0 });
+    const b = buckets.get(key)!;
+    if (t.type === 'Income') b.income += t.amount;
+    else b.expenses += Math.abs(t.amount);
+  }
+  res.json([...buckets.entries()].map(([period, { income, expenses }]) => ({
+    period, income, expenses, saved: income - expenses,
+    rate: income > 0 ? Math.round(((income - expenses) / income) * 100) : 0,
+  })));
+});
+
 dashboardRouter.get('/trends', async (_req, res) => {
   const now = new Date();
   const thisStart = new Date(now.getFullYear(), now.getMonth(), 1);

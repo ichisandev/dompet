@@ -39,6 +39,7 @@ export default function Dashboard() {
   const [networth, setNetworth] = useState<any[]>([]);
   const [widgets, setWidgets] = useState<string[]>(['summary', 'accounts', 'expenses', 'cashflow', 'networth', 'recent']);
   const [trends, setTrends] = useState<any[]>([]);
+  const [savingsRate, setSavingsRate] = useState<any[]>([]);
   const [granularity, setGranularity] = useState<Granularity>('monthly');
   const [period, setPeriod] = useState<Period>('year');
   const [cycleDay, setCycleDay] = useState(1);
@@ -50,6 +51,7 @@ export default function Dashboard() {
     api.getRecent(10).then(setRecent);
     api.getNetworth().then(setNetworth);
     api.getTrends().then(setTrends).catch(() => {});
+    api.getSavingsRate().then(setSavingsRate).catch(() => {});
     api.getCycleStartDay().then((r) => setCycleDay(r.cycleStartDay)).catch(() => {});
     api.getDashboardWidgets().then((r) => setWidgets(r.widgets)).catch(() => {});
   }, []);
@@ -207,6 +209,20 @@ export default function Dashboard() {
               <Tooltip formatter={(v: number) => fmt(v)} contentStyle={{ background: theme.surface, border: `1px solid ${theme.border}`, color: theme.text }} />
               <Line type="monotone" dataKey="balance" stroke={theme.primary} strokeWidth={2} dot={false} />
             </LineChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+
+      {savingsRate.length > 1 && (
+        <div className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+          <h3 className="font-semibold mb-4">Savings Rate</h3>
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={savingsRate.slice(-12)}>
+              <XAxis dataKey="period" tick={{ fill: theme.textMuted, fontSize: 11 }} />
+              <YAxis tick={{ fill: theme.textMuted, fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
+              <Tooltip formatter={(v: number, name: string) => name === 'rate' ? `${v}%` : fmt(v)} contentStyle={{ background: theme.surface, border: `1px solid ${theme.border}`, color: theme.text }} />
+              <Bar dataKey="rate" fill={theme.primary} name="rate" />
+            </BarChart>
           </ResponsiveContainer>
         </div>
       )}
