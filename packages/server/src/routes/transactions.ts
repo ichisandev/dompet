@@ -142,6 +142,23 @@ transactionsRouter.post('/', async (req, res) => {
   }
 
   res.status(201).json({ ...transaction, budgetAlerts: budgetAlerts.length ? budgetAlerts : null });
+
+  // Send push notifications for budget alerts
+  if (budgetAlerts.length) {
+    try {
+      const { getPushTokens } = await import('./settings');
+      const tokens = getPushTokens();
+      for (const token of tokens) {
+        fetch('https://exp.host/--/api/v2/push/send', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: token, sound: 'default', title: '⚠️ Budget Alert',
+            body: budgetAlerts.map(a => `${a.name}: ${a.percent}%`).join(', '),
+          }),
+        }).catch(() => {});
+      }
+    } catch {}
+  }
 });
 
 transactionsRouter.put('/:id', async (req, res) => {

@@ -89,3 +89,18 @@ settingsRouter.get('/gold-price', async (_req, res) => {
   const price = await getGoldPrice();
   res.json(price);
 });
+
+// Push notification token storage (for mobile)
+let pushTokens: string[] = [];
+
+settingsRouter.post('/push-token', (req, res) => {
+  const { token } = req.body;
+  if (token && !pushTokens.includes(token)) pushTokens.push(token);
+  res.json({ ok: true });
+});
+
+settingsRouter.get('/push-tokens', (_req, res) => {
+  res.json(pushTokens);
+});
+
+export function getPushTokens() { return pushTokens; }
