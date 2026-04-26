@@ -13,6 +13,7 @@ import { settingsRouter } from './routes/settings';
 import { budgetRouter } from './routes/budgets';
 import { recurringRouter } from './routes/recurring';
 import { transferRouter } from './routes/transfers';
+import { goalsRouter } from './routes/goals';
 import { authMiddleware } from './middleware/auth';
 import { errorHandler } from './middleware/error';
 import { prisma } from './db';
@@ -45,6 +46,7 @@ app.use('/api/settings', settingsRouter);
 app.use('/api/budgets', budgetRouter);
 app.use('/api/recurring', recurringRouter);
 app.use('/api/transfers', transferRouter);
+app.use('/api/goals', goalsRouter);
 
 app.use(errorHandler);
 

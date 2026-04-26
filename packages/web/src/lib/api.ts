@@ -103,4 +103,11 @@ export const api = {
   // Split transaction
   createSplit: (data: { accountId: string; date: string; note: string; type: string; splits: { categoryId: string; amount: number }[] }) =>
     request<any>('/transactions/split', { method: 'POST', body: JSON.stringify(data) }),
+
+  // Goals
+  getGoals: () => request<any[]>('/goals'),
+  createGoal: (data: any) => request<any>('/goals', { method: 'POST', body: JSON.stringify(data) }),
+  updateGoal: (id: string, data: any) => request<any>(`/goals/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  contributeGoal: (id: string, amount: number) => request<any>(`/goals/${id}/contribute`, { method: 'POST', body: JSON.stringify({ amount }) }),
+  deleteGoal: (id: string) => request<any>(`/goals/${id}`, { method: 'DELETE' }),
 };

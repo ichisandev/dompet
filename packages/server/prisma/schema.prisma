@@ -23,6 +23,7 @@ model Account {
   transactions    Transaction[]
   reconciliations Reconciliation[]
   recurringTransactions RecurringTransaction[]
+  savingsGoals SavingsGoal[]
 
   @@map("accounts")
 }
@@ -144,4 +145,20 @@ model RecurringTransaction {
   category Category @relation(fields: [categoryId], references: [id])
 
   @@map("recurring_transactions")
+}
+
+model SavingsGoal {
+  id          String   @id @default(uuid())
+  name        String
+  targetAmount Float   @map("target_amount")
+  savedAmount  Float   @default(0) @map("saved_amount")
+  deadline    DateTime?
+  accountId   String?  @map("account_id")
+  color       Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  account Account? @relation(fields: [accountId], references: [id])
+
+  @@map("savings_goals")
 }
