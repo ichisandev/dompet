@@ -15,17 +15,25 @@ import { recurringRouter } from './routes/recurring';
 import { transferRouter } from './routes/transfers';
 import { authMiddleware } from './middleware/auth';
 import { errorHandler } from './middleware/error';
+import { prisma } from './db';
 import rateLimit from 'express-rate-limit';
 
 dotenv.config();
 
 const app = express();
-app.use(cors());
+app.use(cors({ origin: process.env.CORS_ORIGIN || true }));
 app.use(express.json());
 app.use(rateLimit({ windowMs: 60_000, max: 200, standardHeaders: true, legacyHeaders: false }));
 app.use(authMiddleware);
 
-app.get('/health', (_req, res) => { res.json({ status: 'ok' }); });
+app.get('/health', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ status: 'ok', db: 'connected' });
+  } catch {
+    res.status(503).json({ status: 'error', db: 'disconnected' });
+  }
+});
 
 app.use('/api/accounts', accountsRouter);
 app.use('/api/categories', categoriesRouter);

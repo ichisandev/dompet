@@ -61,6 +61,9 @@ cp .env.example .env
 npx prisma migrate dev
 npx tsx src/index.ts        # → http://localhost:3000
 
+# Optional: load sample data
+npx tsx src/sample-seed.ts
+
 # Web (dev)
 cd ../web
 npx vite                    # → http://localhost:5173
@@ -108,6 +111,7 @@ All via environment variables:
 | `DATABASE_URL` | `file:./dompet.db` | SQLite database path |
 | `PORT` | `3000` | Server port |
 | `AUTH_TOKEN` | *(none)* | Set to enable Bearer token auth |
+| `CORS_ORIGIN` | `*` | Allowed CORS origin |
 | `DOMPET_API_URL` | `http://localhost:3000` | TUI: server URL |
 | `DOMPET_AUTH_TOKEN` | *(none)* | TUI: auth token |
 | `EXPO_PUBLIC_API_URL` | `http://localhost:3000/api` | Mobile: server URL |
