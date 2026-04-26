@@ -37,6 +37,8 @@ export const api = {
   createTransaction: (data: any) => request<any>('/transactions', { method: 'POST', body: JSON.stringify(data) }),
   updateTransaction: (id: string, data: any) => request<any>(`/transactions/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteTransaction: (id: string) => request<any>(`/transactions/${id}`, { method: 'DELETE' }),
+  getTrash: () => request<any[]>('/transactions/trash'),
+  restoreTransaction: (id: string) => request<any>(`/transactions/${id}/restore`, { method: 'PATCH' }),
 
   // Dashboard
   getBalances: () => request<any[]>('/dashboard/balances'),

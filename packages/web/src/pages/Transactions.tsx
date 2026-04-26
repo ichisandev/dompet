@@ -14,6 +14,8 @@ export default function Transactions() {
   const [editing, setEditing] = useState<any | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [showSplit, setShowSplit] = useState(false);
+  const [showTrash, setShowTrash] = useState(false);
+  const [trash, setTrash] = useState<any[]>([]);
 
   useEffect(() => {
     api.getAccounts().then(setAccounts);
@@ -120,6 +122,28 @@ export default function Transactions() {
 
       {showForm && <TransactionForm theme={theme} accounts={accounts} categories={categories} labels={labels} initial={editing} onSave={handleSave} onClose={() => { setShowForm(false); setEditing(null); }} />}
       {showSplit && <SplitForm theme={theme} accounts={accounts} categories={categories} onSave={async (data: any) => { await api.createSplit(data); setShowSplit(false); load(); }} onClose={() => setShowSplit(false)} />}
+
+      <button onClick={() => { setShowTrash(!showTrash); if (!showTrash) api.getTrash().then(setTrash); }}
+        className="text-xs" style={{ color: theme.textFaint }}>{showTrash ? 'Hide Trash' : `Show Trash`}</button>
+      {showTrash && trash.length > 0 && (
+        <div className="rounded-xl overflow-hidden" style={{ background: theme.surface, border: `1px solid ${theme.border}`, opacity: 0.7 }}>
+          <table className="w-full text-sm">
+            <tbody>
+              {trash.map((t) => (
+                <tr key={t.id} style={{ borderBottom: `1px solid ${theme.border}` }}>
+                  <td className="px-4 py-2" style={{ color: theme.textFaint }}>{formatDate(t.date)}</td>
+                  <td className="px-4 py-2" style={{ color: theme.textFaint }}>{t.note || t.category?.name}</td>
+                  <td className="px-4 py-2" style={{ color: t.amount >= 0 ? theme.positive : theme.negative }}>{formatRupiah(t.amount)}</td>
+                  <td className="px-4 py-2">
+                    <button onClick={async () => { await api.restoreTransaction(t.id); api.getTrash().then(setTrash); load(); }}
+                      className="text-xs px-2 py-1 rounded" style={{ background: theme.primary, color: theme.bg }}>Restore</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

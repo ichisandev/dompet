@@ -42,6 +42,25 @@ transactionsRouter.get('/', async (req, res) => {
   res.json({ data: transactions, total, page: parseInt(page) || 1, totalPages: Math.ceil(total / take) });
 });
 
+transactionsRouter.get('/trash', async (req, res) => {
+  const transactions = await prisma.transaction.findMany({
+    where: { deletedAt: { not: null } },
+    include: { account: true, category: true },
+    orderBy: { deletedAt: 'desc' },
+    take: 100,
+  });
+  res.json(transactions);
+});
+
+transactionsRouter.patch('/:id/restore', async (req, res) => {
+  const tx = await prisma.transaction.update({
+    where: { id: req.params.id },
+    data: { deletedAt: null },
+    include: { account: true, category: true },
+  });
+  res.json(tx);
+});
+
 transactionsRouter.get('/export', async (req, res) => {
   const { accountId, categoryId, type, startDate, endDate } = req.query as Record<string, string>;
   const where: Prisma.TransactionWhereInput = { deletedAt: null };
