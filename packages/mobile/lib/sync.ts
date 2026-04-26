@@ -1,12 +1,30 @@
 import { getDb } from './database';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Change this to your server's IP/hostname
-export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api';
+const DEFAULT_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api';
+
+let _cachedUrl: string | null = null;
+
+export async function getApiUrl(): Promise<string> {
+  if (_cachedUrl) return _cachedUrl;
+  const saved = await AsyncStorage.getItem('dompet-api-url');
+  _cachedUrl = saved || DEFAULT_URL;
+  return _cachedUrl;
+}
+
+export async function setApiUrl(url: string) {
+  _cachedUrl = url;
+  await AsyncStorage.setItem('dompet-api-url', url);
+}
+
+// Keep for backwards compat
+export const API_URL = DEFAULT_URL;
 
 export async function syncDown() {
   const db = await getDb();
+  const url = await getApiUrl();
   try {
-    const res = await fetch(`${API_URL}/accounts`);
+    const res = await fetch(`${url}/accounts`);
     if (!res.ok) return;
     const accounts: any[] = await res.json();
     for (const a of accounts) {
@@ -16,13 +34,13 @@ export async function syncDown() {
       );
     }
 
-    const catRes = await fetch(`${API_URL}/categories`);
+    const catRes = await fetch(`${url}/categories`);
     const categories: any[] = await catRes.json();
     for (const c of categories) {
       await db.runAsync('INSERT OR REPLACE INTO categories (id, name, envelope_id, is_custom) VALUES (?, ?, ?, ?)', c.id, c.name, c.envelopeId, c.isCustom ? 1 : 0);
     }
 
-    const labRes = await fetch(`${API_URL}/labels`);
+    const labRes = await fetch(`${url}/labels`);
     const labels: any[] = await labRes.json();
     for (const l of labels) {
       await db.runAsync('INSERT OR REPLACE INTO labels (id, name, color) VALUES (?, ?, ?)', l.id, l.name, l.color ?? 0);
@@ -31,7 +49,7 @@ export async function syncDown() {
     let page = 1;
     let totalPages = 1;
     while (page <= totalPages) {
-      const txRes = await fetch(`${API_URL}/transactions?page=${page}&limit=200`);
+      const txRes = await fetch(`${url}/transactions?page=${page}&limit=200`);
       const body = await txRes.json();
       totalPages = body.totalPages;
       for (const t of body.data) {
@@ -51,6 +69,7 @@ export async function syncDown() {
 
 export async function syncUp() {
   const db = await getDb();
+  const url = await getApiUrl();
   try {
     const unsynced = await db.getAllAsync<any>('SELECT * FROM transactions WHERE synced = 0');
     for (const t of unsynced) {
@@ -60,7 +79,7 @@ export async function syncUp() {
         date: t.date, transfer: !!t.transfer, payee: t.payee,
         warrantyInMonths: t.warranty_in_months, labelIds: [],
       };
-      const res = await fetch(`${API_URL}/transactions`, {
+      const res = await fetch(`${url}/transactions`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       if (res.ok) {
