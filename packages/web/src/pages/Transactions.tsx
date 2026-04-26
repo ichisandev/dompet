@@ -1,8 +1,10 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api';
 import { formatRupiah, formatDate, toInputDate } from '../lib/utils';
+import { useTheme } from '../lib/theme';
 
 export default function Transactions() {
+  const { theme } = useTheme();
   const [data, setData] = useState<{ data: any[]; total: number; page: number; totalPages: number }>({ data: [], total: 0, page: 1, totalPages: 1 });
   const [accounts, setAccounts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -29,105 +31,80 @@ export default function Transactions() {
   const handleSave = async (form: any) => {
     if (editing?.id) await api.updateTransaction(editing.id, form);
     else await api.createTransaction(form);
-    setShowForm(false);
-    setEditing(null);
-    load();
+    setShowForm(false); setEditing(null); load();
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this transaction?')) return;
-    await api.deleteTransaction(id);
-    load();
+    await api.deleteTransaction(id); load();
   };
+
+  const sel = { background: theme.surface, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 6, padding: '6px 12px', fontSize: 14 };
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold">Transactions</h2>
-        <button onClick={() => { setEditing(null); setShowForm(true); }} className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm">+ Add</button>
+        <button onClick={() => { setEditing(null); setShowForm(true); }} className="px-4 py-2 rounded-lg text-sm font-semibold" style={{ background: theme.primary, color: theme.bg }}>+ Add</button>
       </div>
 
-      {/* Filters */}
       <div className="flex flex-wrap gap-2">
-        <select value={filters.accountId || ''} onChange={(e) => setFilter('accountId', e.target.value)} className="bg-gray-800 rounded px-3 py-1.5 text-sm border border-gray-700">
+        <select value={filters.accountId || ''} onChange={(e) => setFilter('accountId', e.target.value)} style={sel}>
           <option value="">All Accounts</option>
           {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
-        <select value={filters.categoryId || ''} onChange={(e) => setFilter('categoryId', e.target.value)} className="bg-gray-800 rounded px-3 py-1.5 text-sm border border-gray-700">
+        <select value={filters.categoryId || ''} onChange={(e) => setFilter('categoryId', e.target.value)} style={sel}>
           <option value="">All Categories</option>
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        <select value={filters.type || ''} onChange={(e) => setFilter('type', e.target.value)} className="bg-gray-800 rounded px-3 py-1.5 text-sm border border-gray-700">
+        <select value={filters.type || ''} onChange={(e) => setFilter('type', e.target.value)} style={sel}>
           <option value="">All Types</option>
           <option value="Income">Income</option>
           <option value="Expenses">Expenses</option>
         </select>
-        <input type="date" value={filters.startDate || ''} onChange={(e) => setFilter('startDate', e.target.value)} className="bg-gray-800 rounded px-3 py-1.5 text-sm border border-gray-700" />
-        <input type="date" value={filters.endDate || ''} onChange={(e) => setFilter('endDate', e.target.value)} className="bg-gray-800 rounded px-3 py-1.5 text-sm border border-gray-700" />
-        <input type="text" placeholder="Search notes..." value={filters.search || ''} onChange={(e) => setFilter('search', e.target.value)} className="bg-gray-800 rounded px-3 py-1.5 text-sm border border-gray-700" />
+        <input type="date" value={filters.startDate || ''} onChange={(e) => setFilter('startDate', e.target.value)} style={sel} />
+        <input type="date" value={filters.endDate || ''} onChange={(e) => setFilter('endDate', e.target.value)} style={sel} />
+        <input type="text" placeholder="Search notes..." value={filters.search || ''} onChange={(e) => setFilter('search', e.target.value)} style={sel} />
       </div>
 
-      {/* Table */}
-      <div className="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden">
+      <div className="rounded-xl overflow-hidden" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-gray-800 text-gray-400 text-left">
-              <th className="p-3">Date</th>
-              <th className="p-3">Account</th>
-              <th className="p-3">Category</th>
-              <th className="p-3">Note</th>
-              <th className="p-3">Labels</th>
-              <th className="p-3 text-right">Amount</th>
-              <th className="p-3"></th>
+            <tr style={{ borderBottom: `1px solid ${theme.border}`, color: theme.textMuted, textAlign: 'left' }}>
+              <th className="p-3">Date</th><th className="p-3">Account</th><th className="p-3">Category</th><th className="p-3">Note</th><th className="p-3">Labels</th><th className="p-3 text-right">Amount</th><th className="p-3"></th>
             </tr>
           </thead>
           <tbody>
             {data.data.map((t) => (
-              <tr key={t.id} className="border-b border-gray-800/50 hover:bg-gray-800/50 cursor-pointer" onClick={() => { setEditing(t); setShowForm(true); }}>
-                <td className="p-3 text-gray-400">{formatDate(t.date)}</td>
-                <td className="p-3">{t.account?.name}</td>
+              <tr key={t.id} className="cursor-pointer" onClick={() => { setEditing(t); setShowForm(true); }} style={{ borderBottom: `1px solid ${theme.border}` }} onMouseEnter={(e) => (e.currentTarget.style.background = theme.surfaceHover)} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}>
+                <td className="p-3" style={{ color: theme.textMuted }}>{formatDate(t.date)}</td>
+                <td className="p-3" style={{ color: t.account?.color || theme.text }}>{t.account?.name}</td>
                 <td className="p-3">{t.category?.name}</td>
-                <td className="p-3 text-gray-300 max-w-xs truncate">{t.note}</td>
-                <td className="p-3">{t.labels?.map((tl: any) => <span key={tl.labelId} className="bg-gray-700 text-xs px-2 py-0.5 rounded mr-1">{tl.label?.name}</span>)}</td>
-                <td className={`p-3 text-right font-semibold ${t.amount >= 0 ? 'text-green-400' : 'text-red-400'}`}>{formatRupiah(t.amount)}</td>
-                <td className="p-3">
-                  <button onClick={(e) => { e.stopPropagation(); handleDelete(t.id); }} className="text-red-500 hover:text-red-400 text-xs">✕</button>
-                </td>
+                <td className="p-3 max-w-xs truncate" style={{ color: theme.textMuted }}>{t.note}</td>
+                <td className="p-3">{t.labels?.map((tl: any) => <span key={tl.labelId} className="text-xs px-2 py-0.5 rounded mr-1" style={{ background: `${tl.label?.color || theme.textFaint}30`, color: tl.label?.color || theme.textMuted }}>{tl.label?.name}</span>)}</td>
+                <td className="p-3 text-right font-semibold" style={{ color: t.amount >= 0 ? theme.positive : theme.negative }}>{formatRupiah(t.amount)}</td>
+                <td className="p-3"><button onClick={(e) => { e.stopPropagation(); handleDelete(t.id); }} style={{ color: theme.negative }} className="text-xs">✕</button></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      {/* Pagination */}
-      <div className="flex items-center justify-between text-sm text-gray-400">
+      <div className="flex items-center justify-between text-sm" style={{ color: theme.textMuted }}>
         <span>{data.total} transactions</span>
         <div className="flex gap-2">
-          <button disabled={data.page <= 1} onClick={() => setFilters((f) => ({ ...f, page: String(data.page - 1) }))} className="px-3 py-1 bg-gray-800 rounded disabled:opacity-30">Prev</button>
+          <button disabled={data.page <= 1} onClick={() => setFilters((f) => ({ ...f, page: String(data.page - 1) }))} className="px-3 py-1 rounded disabled:opacity-30" style={{ background: theme.surface }}>Prev</button>
           <span className="px-3 py-1">{data.page} / {data.totalPages}</span>
-          <button disabled={data.page >= data.totalPages} onClick={() => setFilters((f) => ({ ...f, page: String(data.page + 1) }))} className="px-3 py-1 bg-gray-800 rounded disabled:opacity-30">Next</button>
+          <button disabled={data.page >= data.totalPages} onClick={() => setFilters((f) => ({ ...f, page: String(data.page + 1) }))} className="px-3 py-1 rounded disabled:opacity-30" style={{ background: theme.surface }}>Next</button>
         </div>
       </div>
 
-      {/* Modal */}
-      {showForm && (
-        <TransactionForm
-          accounts={accounts}
-          categories={categories}
-          labels={labels}
-          initial={editing}
-          onSave={handleSave}
-          onClose={() => { setShowForm(false); setEditing(null); }}
-        />
-      )}
+      {showForm && <TransactionForm theme={theme} accounts={accounts} categories={categories} labels={labels} initial={editing} onSave={handleSave} onClose={() => { setShowForm(false); setEditing(null); }} />}
     </div>
   );
 }
 
-function TransactionForm({ accounts, categories, labels, initial, onSave, onClose }: {
-  accounts: any[]; categories: any[]; labels: any[]; initial: any | null;
-  onSave: (data: any) => void; onClose: () => void;
-}) {
+function TransactionForm({ theme, accounts, categories, labels, initial, onSave, onClose }: any) {
   const [form, setForm] = useState({
     accountId: initial?.accountId || accounts[0]?.id || '',
     categoryId: initial?.categoryId || categories[0]?.id || '',
@@ -141,61 +118,33 @@ function TransactionForm({ accounts, categories, labels, initial, onSave, onClos
     warrantyInMonths: initial?.warrantyInMonths || 0,
     labelIds: initial?.labels?.map((l: any) => l.labelId) || [],
   });
-
   const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v }));
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const amount = form.type === 'Expenses' ? -Math.abs(form.amount) : Math.abs(form.amount);
-    onSave({ ...form, amount });
-  };
+  const submit = (e: React.FormEvent) => { e.preventDefault(); onSave({ ...form, amount: form.type === 'Expenses' ? -Math.abs(form.amount) : Math.abs(form.amount) }); };
+  const inp = { background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14, width: '100%' };
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={onClose}>
-      <form onClick={(e) => e.stopPropagation()} onSubmit={submit} className="bg-gray-900 rounded-xl p-6 w-full max-w-lg space-y-4 border border-gray-700">
+    <div className="fixed inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={onClose}>
+      <form onClick={(e) => e.stopPropagation()} onSubmit={submit} className="rounded-xl p-6 w-full max-w-lg space-y-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
         <h3 className="text-lg font-bold">{initial?.id ? 'Edit' : 'Add'} Transaction</h3>
         <div className="grid grid-cols-2 gap-3">
-          <label className="space-y-1">
-            <span className="text-xs text-gray-400">Type</span>
-            <select value={form.type} onChange={(e) => set('type', e.target.value)} className="w-full bg-gray-800 rounded px-3 py-2 text-sm border border-gray-700">
-              <option value="Expenses">Expenses</option>
-              <option value="Income">Income</option>
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="text-xs text-gray-400">Amount</span>
-            <input type="number" step="any" value={form.amount} onChange={(e) => set('amount', parseFloat(e.target.value) || 0)} className="w-full bg-gray-800 rounded px-3 py-2 text-sm border border-gray-700" required />
-          </label>
-          <label className="space-y-1">
-            <span className="text-xs text-gray-400">Account</span>
-            <select value={form.accountId} onChange={(e) => set('accountId', e.target.value)} className="w-full bg-gray-800 rounded px-3 py-2 text-sm border border-gray-700">
-              {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="text-xs text-gray-400">Category</span>
-            <select value={form.categoryId} onChange={(e) => set('categoryId', e.target.value)} className="w-full bg-gray-800 rounded px-3 py-2 text-sm border border-gray-700">
-              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </label>
-          <label className="space-y-1 col-span-2">
-            <span className="text-xs text-gray-400">Note</span>
-            <input type="text" value={form.note} onChange={(e) => set('note', e.target.value)} className="w-full bg-gray-800 rounded px-3 py-2 text-sm border border-gray-700" />
-          </label>
-          <label className="space-y-1">
-            <span className="text-xs text-gray-400">Date</span>
-            <input type="date" value={form.date} onChange={(e) => set('date', e.target.value)} className="w-full bg-gray-800 rounded px-3 py-2 text-sm border border-gray-700" required />
-          </label>
-          <label className="space-y-1">
-            <span className="text-xs text-gray-400">Labels</span>
-            <select multiple value={form.labelIds} onChange={(e) => set('labelIds', Array.from(e.target.selectedOptions, (o) => o.value))} className="w-full bg-gray-800 rounded px-3 py-2 text-sm border border-gray-700 h-20">
-              {labels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-            </select>
-          </label>
+          <label className="space-y-1"><span className="text-xs" style={{ color: theme.textMuted }}>Type</span>
+            <select value={form.type} onChange={(e) => set('type', e.target.value)} style={inp}><option value="Expenses">Expenses</option><option value="Income">Income</option></select></label>
+          <label className="space-y-1"><span className="text-xs" style={{ color: theme.textMuted }}>Amount</span>
+            <input type="number" step="any" value={form.amount} onChange={(e) => set('amount', parseFloat(e.target.value) || 0)} style={inp} required /></label>
+          <label className="space-y-1"><span className="text-xs" style={{ color: theme.textMuted }}>Account</span>
+            <select value={form.accountId} onChange={(e) => set('accountId', e.target.value)} style={inp}>{accounts.map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+          <label className="space-y-1"><span className="text-xs" style={{ color: theme.textMuted }}>Category</span>
+            <select value={form.categoryId} onChange={(e) => set('categoryId', e.target.value)} style={inp}>{categories.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+          <label className="space-y-1 col-span-2"><span className="text-xs" style={{ color: theme.textMuted }}>Note</span>
+            <input type="text" value={form.note} onChange={(e) => set('note', e.target.value)} style={inp} /></label>
+          <label className="space-y-1"><span className="text-xs" style={{ color: theme.textMuted }}>Date</span>
+            <input type="date" value={form.date} onChange={(e) => set('date', e.target.value)} style={inp} required /></label>
+          <label className="space-y-1"><span className="text-xs" style={{ color: theme.textMuted }}>Labels</span>
+            <select multiple value={form.labelIds} onChange={(e) => set('labelIds', Array.from(e.target.selectedOptions, (o) => o.value))} style={{ ...inp, height: 80 }}>{labels.map((l: any) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
         </div>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 bg-gray-800 rounded-lg text-sm">Cancel</button>
-          <button type="submit" className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-sm">Save</button>
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm" style={{ background: theme.surfaceHover, color: theme.textMuted }}>Cancel</button>
+          <button type="submit" className="px-4 py-2 rounded-lg text-sm font-semibold" style={{ background: theme.primary, color: theme.bg }}>Save</button>
         </div>
       </form>
     </div>

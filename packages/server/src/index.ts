@@ -9,6 +9,7 @@ import { labelsRouter } from './routes/labels';
 import { transactionsRouter } from './routes/transactions';
 import { dashboardRouter } from './routes/dashboard';
 import { reconcileRouter } from './routes/reconcile';
+import { settingsRouter } from './routes/settings';
 
 dotenv.config();
 
@@ -24,6 +25,7 @@ app.use('/api/labels', labelsRouter);
 app.use('/api/transactions', transactionsRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/reconcile', reconcileRouter);
+app.use('/api/settings', settingsRouter);
 
 // Serve web app in production
 const webDist = resolve(__dirname, '../../web/dist');

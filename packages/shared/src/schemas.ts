@@ -19,6 +19,7 @@ export const updateTransactionSchema = createTransactionSchema.partial();
 export const createAccountSchema = z.object({
   name: z.string().min(1),
   currency: z.string().default('IDR'),
+  color: z.string().default(''),
 });
 
 export const createCategorySchema = z.object({
@@ -27,7 +28,7 @@ export const createCategorySchema = z.object({
   isCustom: z.boolean().default(false),
 });
 
-export const createLabelSchema = z.object({ name: z.string().min(1) });
+export const createLabelSchema = z.object({ name: z.string().min(1), color: z.string().default('') });
 
 export const reconcileSchema = z.object({
   accountId: z.string().uuid(),

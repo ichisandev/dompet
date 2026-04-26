@@ -51,4 +51,7 @@ export const api = {
   getReconciliations: () => request<any[]>('/reconcile'),
   reconcile: (data: { accountId: string; actualBalance: number }) =>
     request<any>('/reconcile', { method: 'POST', body: JSON.stringify(data) }),
+
+  // Settings
+  setTheme: (theme: string) => request<any>('/settings/theme', { method: 'PUT', body: JSON.stringify({ theme }) }),
 };

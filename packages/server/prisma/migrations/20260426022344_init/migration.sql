@@ -3,6 +3,7 @@ CREATE TABLE "accounts" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "name" TEXT NOT NULL,
     "currency" TEXT NOT NULL DEFAULT 'IDR',
+    "color" TEXT NOT NULL DEFAULT '',
     "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" DATETIME NOT NULL
 );
@@ -20,6 +21,7 @@ CREATE TABLE "categories" (
 CREATE TABLE "labels" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "name" TEXT NOT NULL,
+    "color" TEXT NOT NULL DEFAULT '',
     "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

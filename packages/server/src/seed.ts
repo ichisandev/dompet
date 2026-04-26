@@ -2,8 +2,10 @@ import { PrismaClient } from '@prisma/client';
 import { parse } from 'csv-parse/sync';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { themes, DEFAULT_THEME } from '@dompet/shared';
 
 const prisma = new PrismaClient();
+const palette = themes[DEFAULT_THEME].accent;
 
 async function seed() {
   const csvPath = process.argv[2] || resolve(process.env.HOME || '~', 'Downloads/old_finance_data.csv');
@@ -17,7 +19,6 @@ async function seed() {
   const categoryMap = new Map<string, string>();
   const labelMap = new Map<string, string>();
 
-  // Collect uniques
   const uniqueAccounts = new Map<string, { currency: string }>();
   const uniqueCategories = new Map<string, { envelopeId: number; isCustom: boolean }>();
   const uniqueLabels = new Set<string>();
@@ -26,36 +27,31 @@ async function seed() {
     const [account, category, currency, , , , , , , , , , , , , , labels, envelopeId, customCategory] = row;
     if (!uniqueAccounts.has(account)) uniqueAccounts.set(account, { currency });
     if (!uniqueCategories.has(category)) {
-      uniqueCategories.set(category, {
-        envelopeId: parseInt(envelopeId) || 0,
-        isCustom: customCategory === 'true',
-      });
+      uniqueCategories.set(category, { envelopeId: parseInt(envelopeId) || 0, isCustom: customCategory === 'true' });
     }
     if (labels?.trim()) uniqueLabels.add(labels.trim());
   }
 
-  // Insert accounts
+  let colorIdx = 0;
   for (const [name, data] of uniqueAccounts) {
-    const a = await prisma.account.create({ data: { name, currency: data.currency } });
+    const a = await prisma.account.create({ data: { name, currency: data.currency, color: palette[colorIdx++ % palette.length] } });
     accountMap.set(name, a.id);
   }
   console.log(`Inserted ${uniqueAccounts.size} accounts`);
 
-  // Insert categories
   for (const [name, data] of uniqueCategories) {
     const c = await prisma.category.create({ data: { name, envelopeId: data.envelopeId, isCustom: data.isCustom } });
     categoryMap.set(name, c.id);
   }
   console.log(`Inserted ${uniqueCategories.size} categories`);
 
-  // Insert labels
+  colorIdx = 0;
   for (const name of uniqueLabels) {
-    const l = await prisma.label.create({ data: { name } });
+    const l = await prisma.label.create({ data: { name, color: palette[colorIdx++ % palette.length] } });
     labelMap.set(name, l.id);
   }
   console.log(`Inserted ${uniqueLabels.size} labels`);
 
-  // Insert transactions in batches
   let count = 0;
   const BATCH = 500;
   for (let i = 0; i < records.length; i += BATCH) {
@@ -65,22 +61,14 @@ async function seed() {
         const [account, category, , amount, , type, paymentType, , note, date, , , , warrantyInMonth, transfer, payee, labels] = row;
         const t = await tx.transaction.create({
           data: {
-            accountId: accountMap.get(account)!,
-            categoryId: categoryMap.get(category)!,
-            amount: parseFloat(amount),
-            type,
-            paymentType,
-            note: note || '',
-            date: new Date(date),
-            transfer: transfer === 'true',
-            payee: payee || '',
+            accountId: accountMap.get(account)!, categoryId: categoryMap.get(category)!,
+            amount: parseFloat(amount), type, paymentType, note: note || '',
+            date: new Date(date), transfer: transfer === 'true', payee: payee || '',
             warrantyInMonths: parseInt(warrantyInMonth) || 0,
           },
         });
         if (labels?.trim() && labelMap.has(labels.trim())) {
-          await tx.transactionLabel.create({
-            data: { transactionId: t.id, labelId: labelMap.get(labels.trim())! },
-          });
+          await tx.transactionLabel.create({ data: { transactionId: t.id, labelId: labelMap.get(labels.trim())! } });
         }
         count++;
       }

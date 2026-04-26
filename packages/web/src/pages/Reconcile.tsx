@@ -1,20 +1,19 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { formatRupiah, formatDate } from '../lib/utils';
+import { useTheme } from '../lib/theme';
 
 type Step = 'input' | 'preview' | 'done';
 
 export default function Reconcile() {
+  const { theme } = useTheme();
   const [accounts, setAccounts] = useState<any[]>([]);
   const [actuals, setActuals] = useState<Record<string, string>>({});
   const [step, setStep] = useState<Step>('input');
   const [results, setResults] = useState<any[]>([]);
   const [history, setHistory] = useState<any[]>([]);
 
-  useEffect(() => {
-    api.getBalances().then(setAccounts);
-    api.getReconciliations().then(setHistory);
-  }, []);
+  useEffect(() => { api.getBalances().then(setAccounts); api.getReconciliations().then(setHistory); }, []);
 
   const diffs = accounts.map((a) => {
     const actual = parseFloat(actuals[a.id] || '') || 0;
@@ -25,13 +24,12 @@ export default function Reconcile() {
     const res = [];
     for (const d of diffs) {
       if (d.diff === 0) continue;
-      const r = await api.reconcile({ accountId: d.id, actualBalance: d.actual });
-      res.push(r);
+      res.push(await api.reconcile({ accountId: d.id, actualBalance: d.actual }));
     }
-    setResults(res);
-    setStep('done');
-    api.getReconciliations().then(setHistory);
+    setResults(res); setStep('done'); api.getReconciliations().then(setHistory);
   };
+
+  const inp = { background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14 };
 
   return (
     <div className="space-y-6">
@@ -39,95 +37,65 @@ export default function Reconcile() {
 
       {step === 'input' && (
         <div className="space-y-4">
-          <p className="text-gray-400 text-sm">Enter your current real balance for each account. Leave blank to skip.</p>
-          <div className="space-y-3">
-            {accounts.map((a) => (
-              <div key={a.id} className="bg-gray-900 rounded-xl p-4 border border-gray-800 flex items-center gap-4">
-                <div className="flex-1">
-                  <p className="font-medium">{a.name}</p>
-                  <p className="text-sm text-gray-400">Calculated: <span className={a.balance >= 0 ? 'text-green-400' : 'text-red-400'}>{formatRupiah(a.balance)}</span></p>
-                </div>
-                <input
-                  type="number"
-                  step="any"
-                  placeholder="Actual balance"
-                  value={actuals[a.id] || ''}
-                  onChange={(e) => setActuals((p) => ({ ...p, [a.id]: e.target.value }))}
-                  className="bg-gray-800 rounded px-3 py-2 text-sm border border-gray-700 w-48 text-right"
-                />
+          <p className="text-sm" style={{ color: theme.textMuted }}>Enter your current real balance for each account. Leave blank to skip.</p>
+          {accounts.map((a) => (
+            <div key={a.id} className="rounded-xl p-4 flex items-center gap-4" style={{ background: theme.surface, border: `1px solid ${theme.border}`, borderLeft: `4px solid ${a.color || theme.primary}` }}>
+              <div className="flex-1">
+                <p className="font-medium">{a.name}</p>
+                <p className="text-sm" style={{ color: theme.textMuted }}>Calculated: <span style={{ color: a.balance >= 0 ? theme.positive : theme.negative }}>{formatRupiah(a.balance)}</span></p>
               </div>
-            ))}
-          </div>
-          <button onClick={() => setStep('preview')} disabled={diffs.length === 0} className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm disabled:opacity-30">
-            Preview Adjustments
-          </button>
+              <input type="number" step="any" placeholder="Actual balance" value={actuals[a.id] || ''} onChange={(e) => setActuals((p) => ({ ...p, [a.id]: e.target.value }))} className="w-48 text-right" style={inp} />
+            </div>
+          ))}
+          <button onClick={() => setStep('preview')} disabled={diffs.length === 0} className="px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-30" style={{ background: theme.primary, color: theme.bg }}>Preview Adjustments</button>
         </div>
       )}
 
       {step === 'preview' && (
         <div className="space-y-4">
-          <p className="text-gray-400 text-sm">Review the adjustments that will be created:</p>
-          <div className="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden">
+          <p className="text-sm" style={{ color: theme.textMuted }}>Review the adjustments:</p>
+          <div className="rounded-xl overflow-hidden" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
             <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-800 text-gray-400 text-left">
-                  <th className="p-3">Account</th>
-                  <th className="p-3 text-right">Calculated</th>
-                  <th className="p-3 text-right">Actual</th>
-                  <th className="p-3 text-right">Adjustment</th>
+              <thead><tr style={{ borderBottom: `1px solid ${theme.border}`, color: theme.textMuted }}><th className="p-3 text-left">Account</th><th className="p-3 text-right">Calculated</th><th className="p-3 text-right">Actual</th><th className="p-3 text-right">Adjustment</th></tr></thead>
+              <tbody>{diffs.map((d) => (
+                <tr key={d.id} style={{ borderBottom: `1px solid ${theme.border}` }}>
+                  <td className="p-3" style={{ color: d.color || theme.text }}>{d.name}</td>
+                  <td className="p-3 text-right" style={{ color: theme.textMuted }}>{formatRupiah(d.balance)}</td>
+                  <td className="p-3 text-right">{formatRupiah(d.actual)}</td>
+                  <td className="p-3 text-right font-semibold" style={{ color: d.diff >= 0 ? theme.positive : theme.negative }}>{d.diff === 0 ? '—' : formatRupiah(d.diff)}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {diffs.map((d) => (
-                  <tr key={d.id} className="border-b border-gray-800/50">
-                    <td className="p-3">{d.name}</td>
-                    <td className="p-3 text-right text-gray-400">{formatRupiah(d.balance)}</td>
-                    <td className="p-3 text-right">{formatRupiah(d.actual)}</td>
-                    <td className={`p-3 text-right font-semibold ${d.diff >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                      {d.diff === 0 ? '—' : formatRupiah(d.diff)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+              ))}</tbody>
             </table>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => setStep('input')} className="px-4 py-2 bg-gray-800 rounded-lg text-sm">Back</button>
-            <button onClick={handleReconcile} className="px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg text-sm">Confirm & Reconcile</button>
+            <button onClick={() => setStep('input')} className="px-4 py-2 rounded-lg text-sm" style={{ background: theme.surfaceHover, color: theme.textMuted }}>Back</button>
+            <button onClick={handleReconcile} className="px-4 py-2 rounded-lg text-sm font-semibold" style={{ background: theme.positive, color: theme.bg }}>Confirm & Reconcile</button>
           </div>
         </div>
       )}
 
       {step === 'done' && (
         <div className="space-y-4">
-          <div className="bg-green-900/30 border border-green-800 rounded-xl p-4">
-            <p className="text-green-400 font-semibold">✓ Reconciliation complete!</p>
-            <p className="text-sm text-gray-400 mt-1">{results.length} adjustment(s) created.</p>
+          <div className="rounded-xl p-4" style={{ background: `${theme.positive}15`, border: `1px solid ${theme.positive}40` }}>
+            <p className="font-semibold" style={{ color: theme.positive }}>✓ Reconciliation complete!</p>
+            <p className="text-sm mt-1" style={{ color: theme.textMuted }}>{results.length} adjustment(s) created.</p>
           </div>
-          <button onClick={() => { setStep('input'); setActuals({}); api.getBalances().then(setAccounts); }} className="px-4 py-2 bg-blue-600 rounded-lg text-sm">
-            Start Over
-          </button>
+          <button onClick={() => { setStep('input'); setActuals({}); api.getBalances().then(setAccounts); }} className="px-4 py-2 rounded-lg text-sm" style={{ background: theme.primary, color: theme.bg }}>Start Over</button>
         </div>
       )}
 
-      {/* History */}
       {history.length > 0 && (
-        <div className="bg-gray-900 rounded-xl p-4 border border-gray-800">
+        <div className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
           <h3 className="font-semibold mb-3">Reconciliation History</h3>
-          <div className="space-y-2">
-            {history.map((r) => (
-              <div key={r.id} className="flex items-center justify-between py-2 border-b border-gray-800 last:border-0 text-sm">
-                <div>
-                  <p>{r.account?.name}</p>
-                  <p className="text-xs text-gray-500">{formatDate(r.createdAt)}</p>
-                </div>
-                <div className="text-right">
-                  <p className={r.adjustmentAmount >= 0 ? 'text-green-400' : 'text-red-400'}>{formatRupiah(r.adjustmentAmount)}</p>
-                  <p className="text-xs text-gray-500">{formatRupiah(r.expectedBalance)} → {formatRupiah(r.actualBalance)}</p>
-                </div>
+          {history.map((r) => (
+            <div key={r.id} className="flex items-center justify-between py-2 text-sm" style={{ borderBottom: `1px solid ${theme.border}` }}>
+              <div><p>{r.account?.name}</p><p className="text-xs" style={{ color: theme.textFaint }}>{formatDate(r.createdAt)}</p></div>
+              <div className="text-right">
+                <p style={{ color: r.adjustmentAmount >= 0 ? theme.positive : theme.negative }}>{formatRupiah(r.adjustmentAmount)}</p>
+                <p className="text-xs" style={{ color: theme.textFaint }}>{formatRupiah(r.expectedBalance)} → {formatRupiah(r.actualBalance)}</p>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
       )}
     </div>
