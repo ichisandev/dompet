@@ -77,6 +77,12 @@ export default function Transactions() {
         </select>
         <input type="date" value={filters.startDate || ''} onChange={(e) => setFilter('startDate', e.target.value)} style={sel} />
         <input type="date" value={filters.endDate || ''} onChange={(e) => setFilter('endDate', e.target.value)} style={sel} />
+        <input type="number" placeholder="Min amount" value={filters.minAmount || ''} onChange={(e) => setFilter('minAmount', e.target.value)} style={{ ...sel, width: 110 }} />
+        <input type="number" placeholder="Max amount" value={filters.maxAmount || ''} onChange={(e) => setFilter('maxAmount', e.target.value)} style={{ ...sel, width: 110 }} />
+        <select value={filters.labelId || ''} onChange={(e) => setFilter('labelId', e.target.value)} style={sel}>
+          <option value="">All Labels</option>
+          {labels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
         <input type="text" placeholder="Search notes..." value={filters.search || ''} onChange={(e) => setFilter('search', e.target.value)} style={sel} />
       </div>
 

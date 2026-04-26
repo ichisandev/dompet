@@ -6,7 +6,7 @@ import { Prisma } from '@prisma/client';
 export const transactionsRouter = Router();
 
 transactionsRouter.get('/', async (req, res) => {
-  const { accountId, categoryId, labelId, type, startDate, endDate, search, page = '1', limit = '50', sort = 'date', order = 'desc' } = req.query as Record<string, string>;
+  const { accountId, categoryId, labelId, type, startDate, endDate, search, minAmount, maxAmount, page = '1', limit = '50', sort = 'date', order = 'desc' } = req.query as Record<string, string>;
 
   const where: Prisma.TransactionWhereInput = { deletedAt: null };
   if (accountId) where.accountId = accountId;
@@ -17,6 +17,11 @@ transactionsRouter.get('/', async (req, res) => {
     where.date = {};
     if (startDate) (where.date as Prisma.DateTimeFilter).gte = new Date(startDate);
     if (endDate) (where.date as Prisma.DateTimeFilter).lte = new Date(endDate);
+  }
+  if (minAmount || maxAmount) {
+    where.amount = {};
+    if (minAmount) (where.amount as Prisma.FloatFilter).gte = parseFloat(minAmount);
+    if (maxAmount) (where.amount as Prisma.FloatFilter).lte = parseFloat(maxAmount);
   }
   if (labelId) where.labels = { some: { labelId } };
 
