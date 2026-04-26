@@ -15,12 +15,14 @@ import { recurringRouter } from './routes/recurring';
 import { transferRouter } from './routes/transfers';
 import { authMiddleware } from './middleware/auth';
 import { errorHandler } from './middleware/error';
+import rateLimit from 'express-rate-limit';
 
 dotenv.config();
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(rateLimit({ windowMs: 60_000, max: 200, standardHeaders: true, legacyHeaders: false }));
 app.use(authMiddleware);
 
 app.get('/health', (_req, res) => { res.json({ status: 'ok' }); });
