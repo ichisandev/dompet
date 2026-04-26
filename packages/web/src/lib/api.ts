@@ -26,6 +26,8 @@ export const api = {
   // Labels
   getLabels: () => request<any[]>('/labels'),
   createLabel: (data: any) => request<any>('/labels', { method: 'POST', body: JSON.stringify(data) }),
+  updateLabel: (id: string, data: any) => request<any>(`/labels/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteLabel: (id: string) => request<any>(`/labels/${id}`, { method: 'DELETE' }),
 
   // Transactions
   getTransactions: (params?: Record<string, string>) => {

@@ -20,3 +20,9 @@ labelsRouter.put('/:id', async (req, res) => {
   const label = await prisma.label.update({ where: { id: req.params.id }, data });
   res.json(label);
 });
+
+labelsRouter.delete('/:id', async (req, res) => {
+  await prisma.transactionLabel.deleteMany({ where: { labelId: req.params.id } });
+  await prisma.label.delete({ where: { id: req.params.id } });
+  res.json({ ok: true });
+});
