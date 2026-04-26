@@ -14,7 +14,9 @@ export const createTransactionSchema = z.object({
   labelIds: z.array(z.string().uuid()).default([]),
 });
 
-export const updateTransactionSchema = createTransactionSchema.partial();
+export const updateTransactionSchema = createTransactionSchema.partial().extend({
+  expectedUpdatedAt: z.string().optional(),
+});
 
 export const createAccountSchema = z.object({
   name: z.string().min(1),

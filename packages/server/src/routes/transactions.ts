@@ -145,7 +145,16 @@ transactionsRouter.post('/', async (req, res) => {
 });
 
 transactionsRouter.put('/:id', async (req, res) => {
-  const { labelIds, ...data } = updateTransactionSchema.parse(req.body);
+  const { labelIds, expectedUpdatedAt, ...data } = updateTransactionSchema.parse(req.body);
+
+  // Conflict detection: reject if server version is newer
+  if (expectedUpdatedAt) {
+    const current = await prisma.transaction.findUnique({ where: { id: req.params.id }, select: { updatedAt: true } });
+    if (current && new Date(current.updatedAt).getTime() > new Date(expectedUpdatedAt).getTime()) {
+      return res.status(409).json({ error: 'Conflict: transaction was modified since your last sync', serverUpdatedAt: current.updatedAt });
+    }
+  }
+
   const updateData: Prisma.TransactionUpdateInput = { ...data };
   if (data.date) updateData.date = new Date(data.date);
   if (labelIds) {
