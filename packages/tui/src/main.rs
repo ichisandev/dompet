@@ -99,6 +99,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         Tab::Reconcile if app.recon_form_active => {
                             handle_recon_form_input(&mut app, key.code).await;
                         }
+                        Tab::Settings if app.editing_url => {
+                            handle_settings_input(&mut app, key.code).await;
+                        }
                         _ => { app.mode = InputMode::Normal; }
                     }
                     continue;
@@ -440,10 +443,11 @@ async fn handle_settings_input(app: &mut App, key: KeyCode) {
     // URL editing mode
     if app.editing_url {
         match key {
-            KeyCode::Esc => { app.editing_url = false; }
+            KeyCode::Esc => { app.editing_url = false; app.mode = InputMode::Normal; }
             KeyCode::Enter => {
                 app::save_url(&app.api_url);
                 app.editing_url = false;
+                app.mode = InputMode::Normal;
                 app.status = Some("API URL saved. Restart TUI to connect.".into());
             }
             KeyCode::Backspace => { app.api_url.pop(); }
@@ -456,7 +460,7 @@ async fn handle_settings_input(app: &mut App, key: KeyCode) {
     match key {
         KeyCode::Char('j') | KeyCode::Down => { app.settings_field = (app.settings_field + 1).min(2); }
         KeyCode::Char('k') | KeyCode::Up => { if app.settings_field > 0 { app.settings_field -= 1; } }
-        KeyCode::Enter if app.settings_field == 2 => { app.editing_url = true; }
+        KeyCode::Enter if app.settings_field == 2 => { app.editing_url = true; app.mode = InputMode::Editing; }
         KeyCode::Char('h') | KeyCode::Left => {
             if app.settings_field == 0 {
                 let new_day = if app.cycle_start_day > 1 { app.cycle_start_day - 1 } else { 28 };
