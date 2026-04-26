@@ -1,7 +1,7 @@
 import { getDb } from './database';
 
-// Change this to your ichiphone tailnet IP
-export const API_URL = 'http://100.106.235.106:3000/api';
+// Change this to your server's IP/hostname
+export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api';
 
 export async function syncDown() {
   const db = await getDb();

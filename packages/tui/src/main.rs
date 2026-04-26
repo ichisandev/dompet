@@ -17,7 +17,8 @@ use std::io;
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let base = std::env::var("DOMPET_API_URL").unwrap_or_else(|_| "http://localhost:3000".into());
-    let api = api::Api::new(&base);
+    let token = std::env::var("DOMPET_AUTH_TOKEN").ok();
+    let api = api::Api::new(&base, token);
 
     if std::env::args().any(|a| a == "--test") {
         println!("Testing API at {}", base);

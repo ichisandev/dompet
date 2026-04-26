@@ -6,6 +6,7 @@ use serde_json::Value;
 pub struct Api {
     client: Client,
     base: String,
+    token: Option<String>,
 }
 
 // --- Models ---
@@ -211,10 +212,11 @@ pub struct CreateRecurring {
 }
 
 impl Api {
-    pub fn new(base: &str) -> Self {
+    pub fn new(base: &str, token: Option<String>) -> Self {
         Self {
             client: Client::new(),
             base: base.trim_end_matches('/').to_string(),
+            token,
         }
     }
 
@@ -325,7 +327,7 @@ impl Api {
         self.del(&format!("/recurring/{}", id)).await
     }
     pub async fn toggle_recurring(&self, id: &str) -> Result<Value, String> {
-        self.client.patch(self.url(&format!("/recurring/{}/toggle", id))).send().await
+        self.auth(self.client.patch(self.url(&format!("/recurring/{}/toggle", id)))).send().await
             .map_err(|e| e.to_string())?
             .json().await.map_err(|e| e.to_string())
     }
@@ -343,7 +345,7 @@ impl Api {
         self.get("/transactions/trash").await
     }
     pub async fn restore_transaction(&self, id: &str) -> Result<Value, String> {
-        self.client.patch(self.url(&format!("/transactions/{}/restore", id))).send().await
+        self.auth(self.client.patch(self.url(&format!("/transactions/{}/restore", id)))).send().await
             .map_err(|e| e.to_string())?
             .json().await.map_err(|e| e.to_string())
     }
@@ -367,26 +369,32 @@ impl Api {
     }
 
     // --- HTTP helpers ---
+    fn auth(&self, rb: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+        match &self.token {
+            Some(t) => rb.header("Authorization", format!("Bearer {}", t)),
+            None => rb,
+        }
+    }
     async fn get<T: serde::de::DeserializeOwned>(&self, path: &str) -> Result<T, String> {
         self.get_with_params(path, &[]).await
     }
     async fn get_with_params<T: serde::de::DeserializeOwned>(&self, path: &str, params: &[(String, String)]) -> Result<T, String> {
-        self.client.get(self.url(path)).query(params).send().await
+        self.auth(self.client.get(self.url(path))).query(params).send().await
             .map_err(|e| e.to_string())?
             .json().await.map_err(|e| e.to_string())
     }
     async fn post<T: serde::de::DeserializeOwned>(&self, path: &str, body: &impl Serialize) -> Result<T, String> {
-        self.client.post(self.url(path)).json(body).send().await
+        self.auth(self.client.post(self.url(path))).json(body).send().await
             .map_err(|e| e.to_string())?
             .json().await.map_err(|e| e.to_string())
     }
     async fn put<T: serde::de::DeserializeOwned>(&self, path: &str, body: &impl Serialize) -> Result<T, String> {
-        self.client.put(self.url(path)).json(body).send().await
+        self.auth(self.client.put(self.url(path))).json(body).send().await
             .map_err(|e| e.to_string())?
             .json().await.map_err(|e| e.to_string())
     }
     async fn del<T: serde::de::DeserializeOwned>(&self, path: &str) -> Result<T, String> {
-        self.client.delete(self.url(path)).send().await
+        self.auth(self.client.delete(self.url(path))).send().await
             .map_err(|e| e.to_string())?
             .json().await.map_err(|e| e.to_string())
     }

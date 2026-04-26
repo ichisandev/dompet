@@ -1,10 +1,15 @@
 const BASE = '/api';
+const TOKEN = localStorage.getItem('dompet-auth-token') || '';
 
 async function request<T>(path: string, opts?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...opts,
-  });
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (TOKEN) headers['Authorization'] = `Bearer ${TOKEN}`;
+  const res = await fetch(`${BASE}${path}`, { headers, ...opts });
+  if (res.status === 401) {
+    const t = prompt('Auth token required:');
+    if (t) { localStorage.setItem('dompet-auth-token', t); location.reload(); }
+    throw new Error('Unauthorized');
+  }
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
