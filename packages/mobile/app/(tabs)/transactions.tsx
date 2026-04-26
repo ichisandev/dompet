@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { View, Text, FlatList, StyleSheet, RefreshControl } from 'react-native';
-import { getDb } from '../lib/database';
-import { formatRupiah, formatDate } from '../lib/utils';
+import { getDb } from '../../lib/database';
+import { formatRupiah, formatDate } from '../../lib/utils';
 
 interface Transaction {
   id: string; account_name: string; category_name: string;

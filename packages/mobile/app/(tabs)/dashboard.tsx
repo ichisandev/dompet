@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { View, Text, FlatList, StyleSheet, RefreshControl } from 'react-native';
-import { getApiUrl } from '../lib/sync';
+import { getApiUrl } from '../../lib/sync';
 
 export default function DashboardScreen() {
   const [balances, setBalances] = useState<any[]>([]);

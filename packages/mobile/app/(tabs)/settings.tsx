@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
-import { getApiUrl, setApiUrl } from '../lib/sync';
+import { getApiUrl, setApiUrl } from '../../lib/sync';
 
 export default function SettingsScreen() {
   const [url, setUrl] = useState('');

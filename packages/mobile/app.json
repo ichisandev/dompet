@@ -29,7 +29,12 @@
     },
     "plugins": [
       "expo-sqlite",
-      "expo-router"
+      [
+        "expo-router",
+        {
+          "root": "./app"
+        }
+      ]
     ]
   }
 }

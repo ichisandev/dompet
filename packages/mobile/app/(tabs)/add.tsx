@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { View, Text, TextInput, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
-import { getDb } from '../lib/database';
-import { uuid } from '../lib/utils';
+import { getDb } from '../../lib/database';
+import { uuid } from '../../lib/utils';
 import { useRouter } from 'expo-router';
 
 export default function AddScreen() {

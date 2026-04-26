@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Alert } from 'react-native';
-import { syncDown, syncUp } from '../lib/sync';
+import { syncDown, syncUp } from '../../lib/sync';
 
 export default function SyncScreen() {
   const [status, setStatus] = useState('');
