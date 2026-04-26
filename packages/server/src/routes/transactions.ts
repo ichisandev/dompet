@@ -190,3 +190,17 @@ transactionsRouter.delete('/:id', async (req, res) => {
   await prisma.transaction.update({ where: { id: req.params.id }, data: { deletedAt: new Date() } });
   res.json({ success: true });
 });
+
+transactionsRouter.post('/bulk', async (req, res) => {
+  const { ids, action, categoryId } = req.body;
+  if (!ids?.length) return res.status(400).json({ error: 'ids required' });
+  if (action === 'delete') {
+    await prisma.transaction.updateMany({ where: { id: { in: ids } }, data: { deletedAt: new Date() } });
+    res.json({ ok: true, affected: ids.length });
+  } else if (action === 'recategorize' && categoryId) {
+    await prisma.transaction.updateMany({ where: { id: { in: ids } }, data: { categoryId } });
+    res.json({ ok: true, affected: ids.length });
+  } else {
+    res.status(400).json({ error: 'action must be delete or recategorize' });
+  }
+});

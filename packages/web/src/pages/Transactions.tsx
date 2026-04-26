@@ -18,6 +18,13 @@ export default function Transactions() {
   const [showSplit, setShowSplit] = useState(false);
   const [showTrash, setShowTrash] = useState(false);
   const [trash, setTrash] = useState<any[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkCat, setBulkCat] = useState('');
+
+  const toggleSelect = (id: string) => setSelected(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const selectAll = () => setSelected(data.data.length === selected.size ? new Set() : new Set(data.data.map(t => t.id)));
+  const bulkDelete = async () => { await api.bulkTransactions({ ids: [...selected], action: 'delete' }); setSelected(new Set()); load(); };
+  const bulkRecat = async () => { if (!bulkCat) return; await api.bulkTransactions({ ids: [...selected], action: 'recategorize', categoryId: bulkCat }); setSelected(new Set()); setBulkCat(''); load(); };
 
   useEffect(() => {
     api.getAccounts().then(setAccounts);
@@ -90,16 +97,31 @@ export default function Transactions() {
         <input type="text" placeholder="Search notes..." value={filters.search || ''} onChange={(e) => setFilter('search', e.target.value)} style={sel} />
       </div>
 
+      {selected.size > 0 && (
+        <div className="flex items-center gap-2 p-3 rounded-xl" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+          <span className="text-sm" style={{ color: theme.textMuted }}>{selected.size} selected</span>
+          <button onClick={bulkDelete} className="px-3 py-1 rounded text-xs" style={{ background: theme.negative, color: '#fff' }}>Delete</button>
+          <select value={bulkCat} onChange={e => setBulkCat(e.target.value)} style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 6, padding: '4px 8px', fontSize: 12 }}>
+            <option value="">Re-categorize to...</option>
+            {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          {bulkCat && <button onClick={bulkRecat} className="px-3 py-1 rounded text-xs" style={{ background: theme.primary, color: theme.bg }}>Apply</button>}
+          <button onClick={() => setSelected(new Set())} className="text-xs" style={{ color: theme.textFaint }}>Clear</button>
+        </div>
+      )}
+
       <div className="rounded-xl overflow-hidden" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
         <table className="w-full text-sm">
           <thead>
             <tr style={{ borderBottom: `1px solid ${theme.border}`, color: theme.textMuted, textAlign: 'left' }}>
+              <th className="p-3"><input type="checkbox" checked={selected.size === data.data.length && data.data.length > 0} onChange={selectAll} /></th>
               <th className="p-3">Date</th><th className="p-3">Account</th><th className="p-3">Category</th><th className="p-3">Note</th><th className="p-3">Labels</th><th className="p-3 text-right">Amount</th><th className="p-3"></th>
             </tr>
           </thead>
           <tbody>
             {data.data.map((t) => (
               <tr key={t.id} className="cursor-pointer" onClick={() => { setEditing(t); setShowForm(true); }} style={{ borderBottom: `1px solid ${theme.border}` }} onMouseEnter={(e) => (e.currentTarget.style.background = theme.surfaceHover)} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}>
+                <td className="p-3" onClick={e => e.stopPropagation()}><input type="checkbox" checked={selected.has(t.id)} onChange={() => toggleSelect(t.id)} /></td>
                 <td className="p-3" style={{ color: theme.textMuted }}>{formatDate(t.date)}</td>
                 <td className="p-3" style={{ color: theme.accent[t.account?.color % theme.accent.length] || theme.text }}>{t.account?.name}</td>
                 <td className="p-3">{t.category?.name}</td>
