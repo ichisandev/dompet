@@ -67,6 +67,7 @@ export const api = {
 
   // Budgets
   getBudgets: () => request<any[]>('/budgets'),
+  getBudgetSuggestions: () => request<any[]>('/budgets/suggestions'),
   setBudget: (data: { name: string; amount: number; threshold?: number; categoryIds: string[] }) =>
     request<any>('/budgets', { method: 'POST', body: JSON.stringify(data) }),
   deleteBudget: (id: string) => request<any>(`/budgets/${id}`, { method: 'DELETE' }),

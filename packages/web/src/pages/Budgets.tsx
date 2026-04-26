@@ -14,9 +14,10 @@ export default function Budgets() {
   const [amount, setAmount] = useState('');
   const [threshold, setThreshold] = useState('80');
   const [selectedCats, setSelectedCats] = useState<string[]>([]);
+  const [suggestions, setSuggestions] = useState<any[]>([]);
 
   const reload = () => api.getBudgets().then(setBudgets);
-  useEffect(() => { reload(); api.getCategories().then(setCategories); }, []);
+  useEffect(() => { reload(); api.getCategories().then(setCategories); api.getBudgetSuggestions().then(setSuggestions).catch(() => {}); }, []);
 
   const toggleCat = (id: string) => {
     setSelectedCats((s) => s.includes(id) ? s.filter((c) => c !== id) : [...s, id]);
@@ -96,6 +97,26 @@ export default function Budgets() {
           <Plus size={14} /> Add Budget
         </button>
       </form>
+
+      {suggestions.length > 0 && (
+        <div className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+          <p className="font-semibold text-sm mb-2" style={{ color: theme.textMuted }}>Suggested Budgets (based on 3-month average)</p>
+          <div className="space-y-1">
+            {suggestions.slice(0, 10).map((s) => (
+              <div key={s.categoryId} className="flex items-center justify-between text-sm py-1">
+                <span>{s.category}</span>
+                <div className="flex items-center gap-2">
+                  <span style={{ color: theme.textFaint }}>avg {fmt(s.monthlyAvg)}/mo</span>
+                  <button onClick={() => { setName(s.category); setAmount(String(s.suggested)); setSelectedCats([s.categoryId]); }}
+                    className="text-xs px-2 py-0.5 rounded" style={{ background: theme.primary, color: theme.bg }}>
+                    Use {fmt(s.suggested)}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
