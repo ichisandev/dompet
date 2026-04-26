@@ -35,7 +35,11 @@ pub fn draw(f: &mut Frame, app: &App) {
         Tab::Dashboard => draw_dashboard(f, app, chunks[1], t),
         Tab::Transactions => draw_transactions(f, app, chunks[1], t),
         Tab::Accounts => draw_accounts(f, app, chunks[1], t),
+        Tab::Categories => draw_categories(f, app, chunks[1], t),
+        Tab::Labels => draw_labels(f, app, chunks[1], t),
+        Tab::Payees => draw_payees(f, app, chunks[1], t),
         Tab::Budgets => draw_budgets(f, app, chunks[1], t),
+        Tab::Goals => draw_goals(f, app, chunks[1], t),
         Tab::Recurring => draw_recurring(f, app, chunks[1], t),
         Tab::Reconcile => draw_reconcile(f, app, chunks[1], t),
         Tab::Settings => draw_settings(f, app, chunks[1], t),
@@ -52,7 +56,11 @@ pub fn draw(f: &mut Frame, app: &App) {
             Tab::Dashboard => "j/k:navigate sections  r:refresh  q:quit  1-6:tabs",
             Tab::Transactions => "a:add  e:edit  d:delete  /:search  f:filter  n/p:page  x:trash  u:restore",
             Tab::Accounts => "a:add  h:toggle hidden  d:delete  t:transfer  j/k:scroll",
+            Tab::Categories => "d:delete  j/k:scroll",
+            Tab::Labels => "d:delete  j/k:scroll",
+            Tab::Payees => "j/k:scroll",
             Tab::Budgets => "a:add  d:delete  j/k:scroll",
+            Tab::Goals => "d:delete  c:contribute +100k  j/k:scroll",
             Tab::Recurring => "a:add  d:delete  t:toggle  p:process due  j/k:scroll",
             Tab::Reconcile => "a:new reconciliation  j/k:scroll",
             Tab::Settings => "h/l ←/→:change  j/k:select field",
@@ -356,6 +364,88 @@ fn draw_budgets(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
         ]), rows[0]);
 
         f.render_widget(Gauge::default().gauge_style(s!(bar_color)).percent(pct).label(""), rows[1]);
+    }
+}
+
+fn draw_categories(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
+    let header = Row::new(vec!["Name", "Color", "Custom"]).style(s!(t.primary, bold));
+    let rows: Vec<Row> = app.categories.iter().enumerate().map(|(i, c)| {
+        let sel = if i == app.acc_selected { s!(bg t.surface) } else { Style::default() };
+        Row::new(vec![
+            Cell::from(c.name.clone()).style(s!(t.text)),
+            Cell::from("██").style(Style::default().fg(t.primary)),
+            Cell::from(if c.is_custom { "✓" } else { "" }).style(s!(t.text_faint)),
+        ]).style(sel)
+    }).collect();
+    f.render_widget(Table::new(rows, [Constraint::Min(20), Constraint::Length(6), Constraint::Length(8)])
+        .header(header).block(blk(" Categories ", t)), area);
+}
+
+fn draw_labels(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
+    let header = Row::new(vec!["Name", "Color"]).style(s!(t.primary, bold));
+    let rows: Vec<Row> = app.labels.iter().enumerate().map(|(i, l)| {
+        let sel = if i == app.acc_selected { s!(bg t.surface) } else { Style::default() };
+        Row::new(vec![
+            Cell::from(l.name.clone()).style(s!(t.text)),
+            Cell::from("██").style(Style::default().fg(t.primary)),
+        ]).style(sel)
+    }).collect();
+    f.render_widget(Table::new(rows, [Constraint::Min(20), Constraint::Length(6)])
+        .header(header).block(blk(" Labels ", t)), area);
+}
+
+fn draw_payees(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
+    let header = Row::new(vec!["Payee", "Transactions", "Total"]).style(s!(t.primary, bold));
+    let rows: Vec<Row> = app.payees.iter().enumerate().map(|(i, p)| {
+        let sel = if i == app.payee_selected { s!(bg t.surface) } else { Style::default() };
+        let name = p.get("name").and_then(|v| v.as_str()).unwrap_or("?");
+        let count = p.get("count").and_then(|v| v.as_i64()).unwrap_or(0);
+        let total = p.get("total").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let color = if total >= 0.0 { t.positive } else { t.negative };
+        Row::new(vec![
+            Cell::from(name.to_string()).style(s!(t.text)),
+            Cell::from(count.to_string()).style(s!(t.text_faint)),
+            Cell::from(format_rupiah(total)).style(s!(color)),
+        ]).style(sel)
+    }).collect();
+    f.render_widget(Table::new(rows, [Constraint::Min(20), Constraint::Length(14), Constraint::Length(18)])
+        .header(header).block(blk(" Payees ", t)), area);
+}
+
+fn draw_goals(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
+    if app.goals.is_empty() {
+        f.render_widget(Paragraph::new(Span::styled(" No goals. Create them on the web.", s!(t.text_faint)))
+            .block(blk(" Savings Goals ", t)), area);
+        return;
+    }
+    let chunks = Layout::default().direction(Direction::Vertical)
+        .constraints(app.goals.iter().map(|_| Constraint::Length(4)).chain(std::iter::once(Constraint::Min(0))).collect::<Vec<_>>())
+        .split(area);
+
+    for (i, g) in app.goals.iter().enumerate() {
+        if i >= chunks.len() - 1 { break; }
+        let sel = i == app.goal_selected;
+        let name = g.get("name").and_then(|v| v.as_str()).unwrap_or("?");
+        let saved = g.get("savedAmount").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let target = g.get("targetAmount").and_then(|v| v.as_f64()).unwrap_or(1.0);
+        let pct = ((saved / target) * 100.0).min(100.0) as u16;
+        let days = g.get("daysLeft").and_then(|v| v.as_i64());
+        let color = if pct >= 100 { t.positive } else { t.primary };
+
+        let rows = Layout::default().direction(Direction::Vertical)
+            .constraints([Constraint::Length(2), Constraint::Length(1)]).split(chunks[i]);
+
+        f.render_widget(Paragraph::new(vec![
+            Line::from(vec![
+                Span::styled(if sel { "▸ " } else { "  " }, s!(t.primary)),
+                Span::styled(name, s!(t.text, bold)),
+                Span::styled(format!("  {} / {} ", format_rupiah(saved), format_rupiah(target)), s!(t.text_muted)),
+                Span::styled(format!("{}%", pct), s!(color, bold)),
+                if let Some(d) = days { Span::styled(format!("  {}d left", d), s!(t.text_faint)) } else { Span::raw("") },
+            ]),
+        ]), rows[0]);
+
+        f.render_widget(Gauge::default().gauge_style(s!(color)).percent(pct).label(""), rows[1]);
     }
 }
 

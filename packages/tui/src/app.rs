@@ -6,26 +6,36 @@ pub enum Tab {
     Dashboard,
     Transactions,
     Accounts,
+    Categories,
+    Labels,
+    Payees,
     Budgets,
+    Goals,
     Recurring,
     Reconcile,
     Settings,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 7] = [
+    pub const ALL: [Tab; 11] = [
         Tab::Dashboard, Tab::Transactions, Tab::Accounts,
-        Tab::Budgets, Tab::Recurring, Tab::Reconcile, Tab::Settings,
+        Tab::Categories, Tab::Labels, Tab::Payees,
+        Tab::Budgets, Tab::Goals, Tab::Recurring,
+        Tab::Reconcile, Tab::Settings,
     ];
     pub fn label(&self) -> &str {
         match self {
-            Tab::Dashboard => "Dashboard",
-            Tab::Transactions => "Transactions",
-            Tab::Accounts => "Accounts",
-            Tab::Budgets => "Budgets",
-            Tab::Recurring => "Recurring",
-            Tab::Reconcile => "Reconcile",
-            Tab::Settings => "Settings",
+            Tab::Dashboard => "Dash",
+            Tab::Transactions => "Txns",
+            Tab::Accounts => "Accts",
+            Tab::Categories => "Cats",
+            Tab::Labels => "Labels",
+            Tab::Payees => "Payees",
+            Tab::Budgets => "Budget",
+            Tab::Goals => "Goals",
+            Tab::Recurring => "Recur",
+            Tab::Reconcile => "Recon",
+            Tab::Settings => "Setup",
         }
     }
     pub fn next(&self) -> Tab {
@@ -216,6 +226,14 @@ pub struct App {
     pub api_url: String,
     pub api_token: Option<String>,
     pub editing_url: bool,
+
+    // Goals
+    pub goals: Vec<serde_json::Value>,
+    pub goal_selected: usize,
+
+    // Payees
+    pub payees: Vec<serde_json::Value>,
+    pub payee_selected: usize,
 }
 
 impl App {
@@ -253,6 +271,8 @@ impl App {
             theme: theme::all_themes()[0].clone(), theme_idx: 0,
             api_url: String::new(), api_token: None,
             editing_url: false,
+            goals: vec![], goal_selected: 0,
+            payees: vec![], payee_selected: 0,
         }
     }
 
@@ -264,8 +284,10 @@ impl App {
             Tab::Transactions => self.load_transactions().await,
             Tab::Accounts => self.load_accounts().await,
             Tab::Budgets => self.load_budgets().await,
+            Tab::Goals => self.load_goals().await,
             Tab::Recurring => self.load_recurring().await,
             Tab::Reconcile => self.load_reconcile().await,
+            Tab::Categories | Tab::Labels | Tab::Payees => self.load_manage().await,
             Tab::Settings => self.load_settings().await,
         }
         self.loading = false;
@@ -343,6 +365,26 @@ impl App {
         match self.api.get_reconciliations().await {
             Ok(r) => self.reconciliations = r,
             Err(e) => self.error = Some(e),
+        }
+    }
+
+    pub async fn load_goals(&mut self) {
+        match self.api.get_goals().await {
+            Ok(g) => { self.goals = g; self.goal_selected = 0; }
+            Err(e) => self.error = Some(e),
+        }
+    }
+
+    async fn load_manage(&mut self) {
+        if self.categories.is_empty() {
+            if let Ok(c) = self.api.get_categories().await { self.categories = c; }
+        }
+        if self.labels.is_empty() {
+            if let Ok(l) = self.api.get_labels().await { self.labels = l; }
+        }
+        match self.api.get_payees().await {
+            Ok(p) => { self.payees = p; self.payee_selected = 0; }
+            Err(_) => {}
         }
     }
 

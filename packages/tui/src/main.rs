@@ -111,13 +111,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 app.status = None;
                 match key.code {
                     KeyCode::Char('q') => break,
-                    KeyCode::Char('1') => { app.tab = Tab::Dashboard; app.load_tab().await; }
-                    KeyCode::Char('2') => { app.tab = Tab::Transactions; app.load_tab().await; }
-                    KeyCode::Char('3') => { app.tab = Tab::Accounts; app.load_tab().await; }
-                    KeyCode::Char('4') => { app.tab = Tab::Budgets; app.load_tab().await; }
-                    KeyCode::Char('5') => { app.tab = Tab::Recurring; app.load_tab().await; }
-                    KeyCode::Char('6') => { app.tab = Tab::Reconcile; app.load_tab().await; }
-                    KeyCode::Char('7') => { app.tab = Tab::Settings; app.load_tab().await; }
                     KeyCode::Tab => { app.tab = app.tab.next(); app.load_tab().await; }
                     KeyCode::BackTab => { app.tab = app.tab.prev(); app.load_tab().await; }
                     _ => {
@@ -125,7 +118,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                             Tab::Dashboard => handle_dashboard_input(&mut app, key.code).await,
                             Tab::Transactions => handle_tx_input(&mut app, key.code).await,
                             Tab::Accounts => handle_acc_input(&mut app, key.code).await,
+                            Tab::Categories => handle_categories_input(&mut app, key.code).await,
+                            Tab::Labels => handle_labels_input(&mut app, key.code).await,
+                            Tab::Payees => handle_payees_input(&mut app, key.code).await,
                             Tab::Budgets => handle_budget_input(&mut app, key.code).await,
+                            Tab::Goals => handle_goals_input(&mut app, key.code).await,
                             Tab::Recurring => handle_recurring_input(&mut app, key.code).await,
                             Tab::Reconcile => handle_recon_input(&mut app, key.code).await,
                             Tab::Settings => handle_settings_input(&mut app, key.code).await,
@@ -435,6 +432,83 @@ async fn handle_recur_form_input(app: &mut App, key: KeyCode) {
             RecurField::NextDue => { if c.is_ascii_digit() || c == '-' { app.recur_form_next_due.push(c); } }
             _ => {}
         },
+        _ => {}
+    }
+}
+
+async fn handle_categories_input(app: &mut App, key: KeyCode) {
+    match key {
+        KeyCode::Char('j') | KeyCode::Down => { if app.acc_selected + 1 < app.categories.len() { app.acc_selected += 1; } }
+        KeyCode::Char('k') | KeyCode::Up => { if app.acc_selected > 0 { app.acc_selected -= 1; } }
+        KeyCode::Char('d') => {
+            if let Some(c) = app.categories.get(app.acc_selected) {
+                let id = c.id.clone();
+                match app.api.delete_category(&id).await {
+                    Ok(_) => { app.status = Some("Deleted".into()); app.categories.clear(); app.load_tab().await; }
+                    Err(e) => app.error = Some(e),
+                }
+            }
+        }
+        KeyCode::Char('r') => { app.categories.clear(); app.load_tab().await; }
+        _ => {}
+    }
+}
+
+async fn handle_labels_input(app: &mut App, key: KeyCode) {
+    match key {
+        KeyCode::Char('j') | KeyCode::Down => { if app.acc_selected + 1 < app.labels.len() { app.acc_selected += 1; } }
+        KeyCode::Char('k') | KeyCode::Up => { if app.acc_selected > 0 { app.acc_selected -= 1; } }
+        KeyCode::Char('d') => {
+            if let Some(l) = app.labels.get(app.acc_selected) {
+                let id = l.id.clone();
+                match app.api.delete_label(&id).await {
+                    Ok(_) => { app.status = Some("Deleted".into()); app.labels.clear(); app.load_tab().await; }
+                    Err(e) => app.error = Some(e),
+                }
+            }
+        }
+        KeyCode::Char('r') => { app.labels.clear(); app.load_tab().await; }
+        _ => {}
+    }
+}
+
+async fn handle_payees_input(app: &mut App, key: KeyCode) {
+    match key {
+        KeyCode::Char('j') | KeyCode::Down => { if app.payee_selected + 1 < app.payees.len() { app.payee_selected += 1; } }
+        KeyCode::Char('k') | KeyCode::Up => { if app.payee_selected > 0 { app.payee_selected -= 1; } }
+        KeyCode::Char('r') => app.load_tab().await,
+        _ => {}
+    }
+}
+
+async fn handle_goals_input(app: &mut App, key: KeyCode) {
+    match key {
+        KeyCode::Char('j') | KeyCode::Down => { if app.goal_selected + 1 < app.goals.len() { app.goal_selected += 1; } }
+        KeyCode::Char('k') | KeyCode::Up => { if app.goal_selected > 0 { app.goal_selected -= 1; } }
+        KeyCode::Char('d') => {
+            if let Some(g) = app.goals.get(app.goal_selected) {
+                if let Some(id) = g.get("id").and_then(|v| v.as_str()) {
+                    let id = id.to_string();
+                    match app.api.delete_goal(&id).await {
+                        Ok(_) => { app.status = Some("Deleted".into()); app.load_goals().await; }
+                        Err(e) => app.error = Some(e),
+                    }
+                }
+            }
+        }
+        KeyCode::Char('c') => {
+            // Quick contribute
+            if let Some(g) = app.goals.get(app.goal_selected) {
+                if let Some(id) = g.get("id").and_then(|v| v.as_str()) {
+                    let id = id.to_string();
+                    match app.api.contribute_goal(&id, 100000.0).await {
+                        Ok(_) => { app.status = Some("+100k contributed".into()); app.load_goals().await; }
+                        Err(e) => app.error = Some(e),
+                    }
+                }
+            }
+        }
+        KeyCode::Char('r') => app.load_goals().await,
         _ => {}
     }
 }

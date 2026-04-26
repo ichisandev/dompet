@@ -48,6 +48,8 @@ pub struct Balance {
 pub struct Category {
     pub id: String,
     pub name: String,
+    #[serde(default)]
+    pub is_custom: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -348,6 +350,40 @@ impl Api {
         self.auth(self.client.patch(self.url(&format!("/transactions/{}/restore", id)))).send().await
             .map_err(|e| e.to_string())?
             .json().await.map_err(|e| e.to_string())
+    }
+
+    // Goals
+    pub async fn get_goals(&self) -> Result<Vec<Value>, String> {
+        self.get("/goals").await
+    }
+    pub async fn create_goal(&self, name: &str, target: f64, deadline: &str) -> Result<Value, String> {
+        let mut data = serde_json::json!({"name": name, "targetAmount": target});
+        if !deadline.is_empty() { data["deadline"] = serde_json::json!(deadline); }
+        self.post("/goals", &data).await
+    }
+    pub async fn contribute_goal(&self, id: &str, amount: f64) -> Result<Value, String> {
+        self.post(&format!("/goals/{}/contribute", id), &serde_json::json!({"amount": amount})).await
+    }
+    pub async fn delete_goal(&self, id: &str) -> Result<Value, String> {
+        self.del(&format!("/goals/{}", id)).await
+    }
+
+    // Payees
+    pub async fn get_payees(&self) -> Result<Vec<Value>, String> {
+        self.get("/payees").await
+    }
+
+    // Categories (delete/merge)
+    pub async fn delete_category(&self, id: &str) -> Result<Value, String> {
+        self.del(&format!("/categories/{}", id)).await
+    }
+    pub async fn merge_category(&self, id: &str, target_id: &str) -> Result<Value, String> {
+        self.post(&format!("/categories/{}/merge/{}", id, target_id), &serde_json::json!({})).await
+    }
+
+    // Labels (delete)
+    pub async fn delete_label(&self, id: &str) -> Result<Value, String> {
+        self.del(&format!("/labels/{}", id)).await
     }
 
     // Settings
