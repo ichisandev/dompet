@@ -2,15 +2,18 @@ import { Router } from 'express';
 import { prisma } from '../db';
 import { dashboardQuerySchema } from '@dompet/shared';
 import { getGoldPrice } from '../services/goldPrice';
+import { getExchangeRates, convert } from '../services/exchangeRate';
 
 export const dashboardRouter = Router();
 
 const hiddenFilter = { account: { hidden: false } };
 const noTransfers = { transfer: false };
 
-dashboardRouter.get('/balances', async (_req, res) => {
+dashboardRouter.get('/balances', async (req, res) => {
   const accounts = await prisma.account.findMany({ where: { deletedAt: null } });
   const goldPrice = await getGoldPrice();
+  const rates = await getExchangeRates();
+  const targetCurrency = (req.query.currency as string) || 'IDR';
   const balances = await Promise.all(
     accounts.map(async (a) => {
       const result = await prisma.transaction.aggregate({
@@ -19,9 +22,12 @@ dashboardRouter.get('/balances', async (_req, res) => {
       });
       const rawBalance = a.initialBalance + (result._sum.amount || 0);
       const isGold = a.assetType === 'gold';
+      const nativeBalance = isGold ? rawBalance * goldPrice.buyback : rawBalance;
+      const convertedBalance = convert(nativeBalance, a.currency, targetCurrency, rates);
       return {
         ...a,
-        balance: isGold ? rawBalance * goldPrice.buyback : rawBalance,
+        balance: nativeBalance,
+        convertedBalance: Math.round(convertedBalance),
         ...(isGold && { grams: rawBalance, goldPrice: goldPrice.buyback }),
       };
     })

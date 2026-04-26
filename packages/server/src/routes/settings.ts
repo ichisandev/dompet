@@ -84,6 +84,7 @@ settingsRouter.put('/dashboard-widgets', (req, res) => {
 });
 
 import { getGoldPrice } from '../services/goldPrice';
+import { getExchangeRates } from '../services/exchangeRate';
 
 settingsRouter.get('/gold-price', async (_req, res) => {
   const price = await getGoldPrice();
@@ -104,3 +105,8 @@ settingsRouter.get('/push-tokens', (_req, res) => {
 });
 
 export function getPushTokens() { return pushTokens; }
+
+settingsRouter.get('/exchange-rates', async (_req, res) => {
+  const rates = await getExchangeRates();
+  res.json({ base: 'USD', rates });
+});

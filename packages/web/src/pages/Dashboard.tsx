@@ -65,7 +65,7 @@ export default function Dashboard() {
     api.getSummary(params as any).then(setSummary);
   }, [period, granularity, cycleDay, customStart, customEnd]);
 
-  const totalBalance = balances.filter((a) => !a.hidden).reduce((s, a) => s + a.balance, 0);
+  const totalBalance = balances.filter((a) => !a.hidden).reduce((s, a) => s + (a.convertedBalance ?? a.balance), 0);
 
   const toggleHidden = async (a: any) => {
     await api.updateAccount(a.id, { hidden: !a.hidden });

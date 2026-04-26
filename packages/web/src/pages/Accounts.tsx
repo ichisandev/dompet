@@ -12,6 +12,7 @@ export default function Accounts() {
   const [name, setName] = useState('');
   const [color, setColor] = useState(0);
   const [assetType, setAssetType] = useState<'cash' | 'gold'>('cash');
+  const [currency, setCurrencyField] = useState('IDR');
   const [editing, setEditing] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
   const [colorPicking, setColorPicking] = useState<string | null>(null);
@@ -29,7 +30,7 @@ export default function Accounts() {
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    await api.createAccount({ name: name.trim(), color, assetType });
+    await api.createAccount({ name: name.trim(), color, assetType, currency });
     setName('');
     reload();
   };
@@ -140,6 +141,13 @@ export default function Accounts() {
               </button>
             ))}
           </div>
+        </div>
+        <div>
+          <label className="text-xs block mb-1" style={{ color: theme.textMuted }}>Currency</label>
+          <select value={currency} onChange={e => setCurrencyField(e.target.value)}
+            style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '6px 10px', fontSize: 13 }}>
+            {['IDR', 'USD', 'EUR', 'GBP', 'JPY', 'SGD', 'MYR'].map(c => <option key={c} value={c}>{c}</option>)}
+          </select>
         </div>
         <div>
           <label className="text-xs block mb-1" style={{ color: theme.textMuted }}>Color</label>
