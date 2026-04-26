@@ -1,4 +1,4 @@
-export type ThemeName = 'rosepine' | 'nord' | 'catppuccin' | 'tokyonight' | 'gruvbox' | 'dracula' | 'kanagawa' | 'everforest';
+export type ThemeName = 'rosepine' | 'nord' | 'catppuccin' | 'tokyonight' | 'gruvbox' | 'dracula' | 'kanagawa' | 'everforest' | 'rosepine-dawn' | 'catppuccin-latte';
 
 export interface Theme {
   name: ThemeName;
@@ -127,6 +127,34 @@ export const themes: Record<ThemeName, Theme> = {
     positive: '#a7c080',
     negative: '#e67e80',
     accent: ['#a7c080', '#dbbc7f', '#7fbbb3', '#e67e80', '#d699b6', '#83c092', '#e69875', '#9da9a0', '#7a8478', '#d3c6aa', '#384b55', '#543a48'],
+  },
+  'rosepine-dawn': {
+    name: 'rosepine-dawn',
+    bg: '#faf4ed',
+    surface: '#fffaf3',
+    surfaceHover: '#f2e9e1',
+    border: '#dfdad9',
+    text: '#575279',
+    textMuted: '#797593',
+    textFaint: '#9893a5',
+    primary: '#907aa9',
+    positive: '#56949f',
+    negative: '#b4637a',
+    accent: ['#907aa9', '#ea9d34', '#56949f', '#b4637a', '#d7827e', '#286983', '#575279', '#9893a5', '#cecacd', '#797593', '#ea9d34', '#56949f'],
+  },
+  'catppuccin-latte': {
+    name: 'catppuccin-latte',
+    bg: '#eff1f5',
+    surface: '#e6e9ef',
+    surfaceHover: '#dce0e8',
+    border: '#ccd0da',
+    text: '#4c4f69',
+    textMuted: '#6c6f85',
+    textFaint: '#9ca0b0',
+    primary: '#8839ef',
+    positive: '#40a02b',
+    negative: '#d20f39',
+    accent: ['#8839ef', '#df8e1d', '#04a5e5', '#d20f39', '#fe640b', '#179299', '#40a02b', '#ea76cb', '#209fb5', '#7287fd', '#e64553', '#1e66f5'],
   },
 };
 

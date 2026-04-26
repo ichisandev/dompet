@@ -22,7 +22,7 @@ fn hex(s: &str) -> Color {
     Color::Rgb(r, g, b)
 }
 
-pub const THEME_COUNT: usize = 8;
+pub const THEME_COUNT: usize = 10;
 
 pub fn all_themes() -> [Theme; THEME_COUNT] {
     [
@@ -34,5 +34,7 @@ pub fn all_themes() -> [Theme; THEME_COUNT] {
         Theme { name: "dracula",    bg: hex("#282a36"), surface: hex("#44475a"), text: hex("#f8f8f2"), text_muted: hex("#bfbfbf"), text_faint: hex("#6272a4"), primary: hex("#bd93f9"), positive: hex("#50fa7b"), negative: hex("#ff5555"), yellow: hex("#ffb86c") },
         Theme { name: "kanagawa",   bg: hex("#1f1f28"), surface: hex("#2a2a37"), text: hex("#dcd7ba"), text_muted: hex("#c8c093"), text_faint: hex("#54546d"), primary: hex("#7e9cd8"), positive: hex("#98bb6c"), negative: hex("#e82424"), yellow: hex("#ffa066") },
         Theme { name: "everforest", bg: hex("#272e33"), surface: hex("#2e383c"), text: hex("#d3c6aa"), text_muted: hex("#a7c080"), text_faint: hex("#859289"), primary: hex("#a7c080"), positive: hex("#a7c080"), negative: hex("#e67e80"), yellow: hex("#dbbc7f") },
+        Theme { name: "rosepine-dawn", bg: hex("#faf4ed"), surface: hex("#fffaf3"), text: hex("#575279"), text_muted: hex("#797593"), text_faint: hex("#9893a5"), primary: hex("#907aa9"), positive: hex("#56949f"), negative: hex("#b4637a"), yellow: hex("#ea9d34") },
+        Theme { name: "catppuccin-latte", bg: hex("#eff1f5"), surface: hex("#e6e9ef"), text: hex("#4c4f69"), text_muted: hex("#6c6f85"), text_faint: hex("#9ca0b0"), primary: hex("#8839ef"), positive: hex("#40a02b"), negative: hex("#d20f39"), yellow: hex("#df8e1d") },
     ]
 }
