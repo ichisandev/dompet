@@ -4,6 +4,7 @@ import { ThemeProvider, useTheme } from './lib/theme';
 import { CurrencyProvider } from './lib/currency';
 import Dashboard from './pages/Dashboard';
 import Transactions from './pages/Transactions';
+import Calendar from './pages/Calendar';
 import Accounts from './pages/Accounts';
 import Reconcile from './pages/Reconcile';
 import Budgets from './pages/Budgets';
@@ -14,12 +15,13 @@ import Import from './pages/Import';
 import Categories from './pages/Categories';
 import Labels from './pages/Labels';
 import Settings from './pages/Settings';
-import { LayoutDashboard, ArrowLeftRight, Wallet, Scale, PiggyBank, Settings as SettingsIcon, Repeat, Tag, Bookmark, Target, Users, Upload, ChevronDown, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, ArrowLeftRight, Wallet, Scale, PiggyBank, Settings as SettingsIcon, Repeat, Tag, Bookmark, Target, Users, Upload, ChevronDown, ChevronRight, CalendarDays } from 'lucide-react';
 
 const navGroups = [
   { items: [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
+    { to: '/calendar', label: 'Calendar', icon: CalendarDays },
     { to: '/accounts', label: 'Accounts', icon: Wallet },
   ]},
   { label: 'Planning', items: [
@@ -91,6 +93,7 @@ function Shell() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/transactions" element={<Transactions />} />
+          <Route path="/calendar" element={<Calendar />} />
           <Route path="/accounts" element={<Accounts />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/labels" element={<Labels />} />
