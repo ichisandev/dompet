@@ -419,12 +419,15 @@ fn draw_settings(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
 
     let fields = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Length(2), Constraint::Length(2), Constraint::Min(0)])
+        .constraints([Constraint::Length(2), Constraint::Length(2), Constraint::Length(2), Constraint::Length(2), Constraint::Min(0)])
         .split(inner);
 
+    let token_display = if app.api_token.is_some() { "••••••••" } else { "(none)" };
     let items: Vec<(&str, String)> = vec![
         ("Cycle Start Day", format!("◀ {} ▶", app.cycle_start_day)),
         ("Theme", format!("◀ {} ▶", app.current_theme)),
+        ("API URL", app.api_url.clone()),
+        ("Auth Token", token_display.to_string()),
     ];
 
     for (i, (label, value)) in items.iter().enumerate() {
@@ -434,9 +437,14 @@ fn draw_settings(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
         f.render_widget(Paragraph::new(Line::from(vec![
             Span::styled(cursor, style),
             Span::styled(format!("{}: ", label), style),
-            Span::styled(value, s!(t.text)),
+            Span::styled(value, s!(if i >= 2 { t.text_faint } else { t.text })),
         ])), fields[i]);
     }
+
+    f.render_widget(Paragraph::new(Span::styled(
+        "  Set via: DOMPET_API_URL and DOMPET_AUTH_TOKEN env vars",
+        s!(t.text_faint),
+    )), fields[4]);
 }
 
 // --- Unified form renderer ---

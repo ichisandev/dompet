@@ -210,9 +210,11 @@ pub struct App {
     // Settings
     pub themes: Vec<String>,
     pub current_theme: String,
-    pub settings_field: usize, // 0=cycle day, 1=theme
+    pub settings_field: usize, // 0=cycle day, 1=theme, 2=url(ro), 3=token(ro)
     pub theme: Theme,
     pub theme_idx: usize,
+    pub api_url: String,
+    pub api_token: Option<String>,
 }
 
 impl App {
@@ -248,6 +250,7 @@ impl App {
             recur_form_freq_idx: 0, recur_form_day: "1".into(), recur_form_next_due: chrono_today(),
             themes: vec![], current_theme: String::new(), settings_field: 0,
             theme: theme::all_themes()[0].clone(), theme_idx: 0,
+            api_url: String::new(), api_token: None,
         }
     }
 

@@ -49,6 +49,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut terminal = Terminal::new(backend)?;
 
     let mut app = App::new(api);
+    app.api_url = base;
+    app.api_token = std::env::var("DOMPET_AUTH_TOKEN").ok();
     app.load_tab().await;
 
     loop {
