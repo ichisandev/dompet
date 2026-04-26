@@ -210,11 +210,12 @@ pub struct App {
     // Settings
     pub themes: Vec<String>,
     pub current_theme: String,
-    pub settings_field: usize, // 0=cycle day, 1=theme, 2=url(ro), 3=token(ro)
+    pub settings_field: usize, // 0=cycle day, 1=theme, 2=api url
     pub theme: Theme,
     pub theme_idx: usize,
     pub api_url: String,
     pub api_token: Option<String>,
+    pub editing_url: bool,
 }
 
 impl App {
@@ -251,6 +252,7 @@ impl App {
             themes: vec![], current_theme: String::new(), settings_field: 0,
             theme: theme::all_themes()[0].clone(), theme_idx: 0,
             api_url: String::new(), api_token: None,
+            editing_url: false,
         }
     }
 
@@ -668,6 +670,25 @@ impl App {
 }
 
 // --- Helpers ---
+
+pub fn load_saved_url() -> Option<String> {
+    let path = dirs_config().join("api_url");
+    std::fs::read_to_string(path).ok().filter(|s| !s.trim().is_empty())
+}
+
+pub fn save_url(url: &str) {
+    let dir = dirs_config();
+    let _ = std::fs::create_dir_all(&dir);
+    let _ = std::fs::write(dir.join("api_url"), url);
+}
+
+fn dirs_config() -> std::path::PathBuf {
+    dirs_home().join(".config").join("dompet-tui")
+}
+
+fn dirs_home() -> std::path::PathBuf {
+    std::env::var("HOME").map(std::path::PathBuf::from).unwrap_or_else(|_| std::path::PathBuf::from("."))
+}
 
 pub fn format_rupiah(amount: f64) -> String {
     let neg = amount < 0.0;

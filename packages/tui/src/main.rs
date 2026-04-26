@@ -16,7 +16,10 @@ use std::io;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let base = std::env::var("DOMPET_API_URL").unwrap_or_else(|_| "http://localhost:3000".into());
+    let base = std::env::var("DOMPET_API_URL")
+        .ok()
+        .or_else(|| app::load_saved_url())
+        .unwrap_or_else(|| "http://localhost:3000".into());
     let token = std::env::var("DOMPET_AUTH_TOKEN").ok();
     let api = api::Api::new(&base, token);
 
@@ -434,9 +437,26 @@ async fn handle_recur_form_input(app: &mut App, key: KeyCode) {
 }
 
 async fn handle_settings_input(app: &mut App, key: KeyCode) {
+    // URL editing mode
+    if app.editing_url {
+        match key {
+            KeyCode::Esc => { app.editing_url = false; }
+            KeyCode::Enter => {
+                app::save_url(&app.api_url);
+                app.editing_url = false;
+                app.status = Some("API URL saved. Restart TUI to connect.".into());
+            }
+            KeyCode::Backspace => { app.api_url.pop(); }
+            KeyCode::Char(c) => { app.api_url.push(c); }
+            _ => {}
+        }
+        return;
+    }
+
     match key {
-        KeyCode::Char('j') | KeyCode::Down => { app.settings_field = (app.settings_field + 1).min(1); }
+        KeyCode::Char('j') | KeyCode::Down => { app.settings_field = (app.settings_field + 1).min(2); }
         KeyCode::Char('k') | KeyCode::Up => { if app.settings_field > 0 { app.settings_field -= 1; } }
+        KeyCode::Enter if app.settings_field == 2 => { app.editing_url = true; }
         KeyCode::Char('h') | KeyCode::Left => {
             if app.settings_field == 0 {
                 let new_day = if app.cycle_start_day > 1 { app.cycle_start_day - 1 } else { 28 };
@@ -444,7 +464,7 @@ async fn handle_settings_input(app: &mut App, key: KeyCode) {
                     Ok(_) => app.cycle_start_day = new_day,
                     Err(e) => app.error = Some(e),
                 }
-            } else {
+            } else if app.settings_field == 1 {
                 let count = theme::THEME_COUNT;
                 let new_idx = if app.theme_idx > 0 { app.theme_idx - 1 } else { count - 1 };
                 app.set_theme_idx(new_idx);
@@ -458,7 +478,7 @@ async fn handle_settings_input(app: &mut App, key: KeyCode) {
                     Ok(_) => app.cycle_start_day = new_day,
                     Err(e) => app.error = Some(e),
                 }
-            } else {
+            } else if app.settings_field == 1 {
                 let new_idx = (app.theme_idx + 1) % theme::THEME_COUNT;
                 app.set_theme_idx(new_idx);
                 let _ = app.api.set_theme(&app.current_theme).await;

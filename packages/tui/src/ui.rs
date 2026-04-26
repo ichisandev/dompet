@@ -419,32 +419,36 @@ fn draw_settings(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
 
     let fields = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Length(2), Constraint::Length(2), Constraint::Length(2), Constraint::Length(2), Constraint::Min(0)])
+        .constraints([Constraint::Length(2), Constraint::Length(2), Constraint::Length(2), Constraint::Min(0)])
         .split(inner);
 
-    let token_display = if app.api_token.is_some() { "••••••••" } else { "(none)" };
-    let items: Vec<(&str, String)> = vec![
-        ("Cycle Start Day", format!("◀ {} ▶", app.cycle_start_day)),
-        ("Theme", format!("◀ {} ▶", app.current_theme)),
-        ("API URL", app.api_url.clone()),
-        ("Auth Token", token_display.to_string()),
+    let url_display = if app.editing_url {
+        format!("{}▏", app.api_url)
+    } else {
+        format!("{} (Enter to edit)", app.api_url)
+    };
+
+    let items: Vec<(&str, String, bool)> = vec![
+        ("Cycle Start Day", format!("◀ {} ▶", app.cycle_start_day), false),
+        ("Theme", format!("◀ {} ▶", app.current_theme), false),
+        ("API URL", url_display, app.editing_url),
     ];
 
-    for (i, (label, value)) in items.iter().enumerate() {
+    for (i, (label, value, editing)) in items.iter().enumerate() {
         let active = i == app.settings_field;
-        let style = if active { s!(t.primary) } else { s!(t.text_muted) };
+        let style = if *editing { s!(t.text) } else if active { s!(t.primary) } else { s!(t.text_muted) };
         let cursor = if active { "▸ " } else { "  " };
         f.render_widget(Paragraph::new(Line::from(vec![
             Span::styled(cursor, style),
             Span::styled(format!("{}: ", label), style),
-            Span::styled(value, s!(if i >= 2 { t.text_faint } else { t.text })),
+            Span::styled(value, if *editing { s!(t.primary) } else { s!(t.text) }),
         ])), fields[i]);
     }
 
     f.render_widget(Paragraph::new(Span::styled(
-        "  Set via: DOMPET_API_URL and DOMPET_AUTH_TOKEN env vars",
+        "  Auth: set DOMPET_AUTH_TOKEN env var",
         s!(t.text_faint),
-    )), fields[4]);
+    )), fields[3]);
 }
 
 // --- Unified form renderer ---
