@@ -5,4 +5,7 @@ dist
 !.env.example
 *.db
 *.db-journal
+*.db-shm
+*.db-wal
 packages/tui/target
+packages/server/settings.json

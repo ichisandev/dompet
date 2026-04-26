@@ -1,5 +1,7 @@
 node_modules
-dist
-.env
-*.md
+packages/tui/target
+packages/server/prisma/dompet.db*
+packages/server/settings.json
+packages/web/dist
 .git
+*.md

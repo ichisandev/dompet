@@ -1,13 +1,15 @@
 services:
-  app:
+  dompet:
     build: .
     ports:
       - "3000:3000"
     environment:
-      DATABASE_URL: file:./dompet.db
-      PORT: "3000"
+      - DATABASE_URL=file:/app/data/dompet.db
+      - PORT=3000
+      # - AUTH_TOKEN=your-secret-token
     volumes:
-      - dompet_data:/app/packages/server/prisma
+      - dompet_data:/app/data
+    restart: unless-stopped
 
 volumes:
   dompet_data:
