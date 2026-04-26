@@ -6,7 +6,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 type Granularity = 'weekly' | 'monthly';
-type Period = 'month' | 'quarter' | 'year' | 'all';
+type Period = 'month' | 'quarter' | 'year' | 'all' | 'custom';
 
 function getPeriodDates(period: Period, cycleDay = 1) {
   const now = new Date();
@@ -37,6 +37,8 @@ export default function Dashboard() {
   const [granularity, setGranularity] = useState<Granularity>('monthly');
   const [period, setPeriod] = useState<Period>('year');
   const [cycleDay, setCycleDay] = useState(1);
+  const [customStart, setCustomStart] = useState('');
+  const [customEnd, setCustomEnd] = useState('');
 
   useEffect(() => {
     api.getBalances().then(setBalances);
@@ -45,18 +47,22 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    const params = { ...getPeriodDates(period, cycleDay), granularity };
+    const params = period === 'custom'
+      ? { ...(customStart && { startDate: customStart }), ...(customEnd && { endDate: customEnd }), granularity }
+      : { ...getPeriodDates(period, cycleDay), granularity };
     api.getExpenseStructure(params as any).then(setExpenses);
     api.getCashflow(params as any).then(setCashflow);
     api.getSummary(params as any).then(setSummary);
-  }, [period, granularity, cycleDay]);
+  }, [period, granularity, cycleDay, customStart, customEnd]);
 
   const totalBalance = balances.filter((a) => !a.hidden).reduce((s, a) => s + a.balance, 0);
 
   const toggleHidden = async (a: any) => {
     await api.updateAccount(a.id, { hidden: !a.hidden });
     api.getBalances().then(setBalances);
-    const params = { ...getPeriodDates(period, cycleDay), granularity };
+    const params = period === 'custom'
+      ? { ...(customStart && { startDate: customStart }), ...(customEnd && { endDate: customEnd }), granularity }
+      : { ...getPeriodDates(period, cycleDay), granularity };
     api.getExpenseStructure(params as any).then(setExpenses);
     api.getCashflow(params as any).then(setCashflow);
     api.getSummary(params as any).then(setSummary);
@@ -67,12 +73,21 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold">Dashboard</h2>
-        <div className="flex gap-2">
-          {(['month', 'quarter', 'year', 'all'] as Period[]).map((p) => (
+        <div className="flex gap-2 items-center">
+          {(['month', 'quarter', 'year', 'all', 'custom'] as Period[]).map((p) => (
             <button key={p} onClick={() => setPeriod(p)} className="px-3 py-1 rounded text-sm" style={{ background: period === p ? theme.primary : theme.surface, color: period === p ? theme.bg : theme.textMuted }}>
               {p === 'all' ? 'All' : p.charAt(0).toUpperCase() + p.slice(1)}
             </button>
           ))}
+          {period === 'custom' && (
+            <>
+              <input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)}
+                style={{ background: theme.surface, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 6, padding: '4px 8px', fontSize: 12 }} />
+              <span style={{ color: theme.textFaint }}>→</span>
+              <input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)}
+                style={{ background: theme.surface, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 6, padding: '4px 8px', fontSize: 12 }} />
+            </>
+          )}
         </div>
       </div>
 
