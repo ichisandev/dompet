@@ -49,6 +49,7 @@ export const api = {
     return request<any[]>(`/dashboard/cashflow${qs}`);
   },
   getRecent: (limit = 10) => request<any[]>(`/dashboard/recent?limit=${limit}`),
+  getNetworth: () => request<any[]>('/dashboard/networth'),
   getSummary: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     return request<{ income: number; expenses: number; net: number }>(`/dashboard/summary${qs}`);

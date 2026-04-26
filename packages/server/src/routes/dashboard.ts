@@ -90,6 +90,28 @@ dashboardRouter.get('/recent', async (req, res) => {
   res.json(transactions);
 });
 
+dashboardRouter.get('/networth', async (_req, res) => {
+  const accounts = await prisma.account.findMany({ where: { deletedAt: null } });
+  const initialTotal = accounts.reduce((s, a) => s + a.initialBalance, 0);
+  const transactions = await prisma.transaction.findMany({
+    where: { deletedAt: null },
+    select: { amount: true, date: true },
+    orderBy: { date: 'asc' },
+  });
+  if (!transactions.length) return res.json([]);
+
+  // Group by month, compute running total
+  const buckets = new Map<string, number>();
+  let running = initialTotal;
+  for (const t of transactions) {
+    const d = new Date(t.date);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    running += t.amount;
+    buckets.set(key, running);
+  }
+  res.json([...buckets.entries()].map(([period, balance]) => ({ period, balance: Math.round(balance) })));
+});
+
 dashboardRouter.get('/summary', async (req, res) => {
   const { startDate, endDate } = dashboardQuerySchema.parse(req.query);
   const where: any = { deletedAt: null, ...hiddenFilter, ...noTransfers };

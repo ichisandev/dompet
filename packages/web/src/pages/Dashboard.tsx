@@ -3,7 +3,7 @@ import { api } from '../lib/api';
 import { formatRupiah, formatDate } from '../lib/utils';
 import { useTheme } from '../lib/theme';
 import { Eye, EyeOff } from 'lucide-react';
-import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 type Granularity = 'weekly' | 'monthly';
 type Period = 'month' | 'quarter' | 'year' | 'all' | 'custom';
@@ -34,6 +34,7 @@ export default function Dashboard() {
   const [cashflow, setCashflow] = useState<any[]>([]);
   const [recent, setRecent] = useState<any[]>([]);
   const [summary, setSummary] = useState({ income: 0, expenses: 0, net: 0 });
+  const [networth, setNetworth] = useState<any[]>([]);
   const [granularity, setGranularity] = useState<Granularity>('monthly');
   const [period, setPeriod] = useState<Period>('year');
   const [cycleDay, setCycleDay] = useState(1);
@@ -43,6 +44,7 @@ export default function Dashboard() {
   useEffect(() => {
     api.getBalances().then(setBalances);
     api.getRecent(10).then(setRecent);
+    api.getNetworth().then(setNetworth);
     api.getCycleStartDay().then((r) => setCycleDay(r.cycleStartDay)).catch(() => {});
   }, []);
 
@@ -163,6 +165,20 @@ export default function Dashboard() {
           ) : <p className="text-center py-12" style={{ color: theme.textFaint }}>No data</p>}
         </div>
       </div>
+
+      {networth.length > 1 && (
+        <div className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+          <h3 className="font-semibold mb-4">Net Worth Over Time</h3>
+          <ResponsiveContainer width="100%" height={250}>
+            <LineChart data={networth}>
+              <XAxis dataKey="period" tick={{ fill: theme.textMuted, fontSize: 11 }} />
+              <YAxis tick={{ fill: theme.textMuted, fontSize: 11 }} tickFormatter={(v) => `${(v / 1e6).toFixed(0)}M`} />
+              <Tooltip formatter={(v: number) => formatRupiah(v)} contentStyle={{ background: theme.surface, border: `1px solid ${theme.border}`, color: theme.text }} />
+              <Line type="monotone" dataKey="balance" stroke={theme.primary} strokeWidth={2} dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      )}
 
       <div className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
         <h3 className="font-semibold mb-4">Recent Transactions</h3>
