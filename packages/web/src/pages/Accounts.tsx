@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import { formatRupiah } from '../lib/utils';
+
 import { useTheme } from '../lib/theme';
+import { useCurrency } from '../lib/currency';
 import { Check, X, Trash2, ArrowRightLeft } from 'lucide-react';
 
 export default function Accounts() {
   const { theme } = useTheme();
+  const { format: fmt } = useCurrency();
   const [accounts, setAccounts] = useState<any[]>([]);
   const [name, setName] = useState('');
   const [color, setColor] = useState(0);
@@ -64,7 +66,7 @@ export default function Accounts() {
 
       <div className="rounded-xl p-6" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
         <p className="text-sm" style={{ color: theme.textMuted }}>Total Balance</p>
-        <p className="text-3xl font-bold" style={{ color: total >= 0 ? theme.positive : theme.negative }}>{formatRupiah(total)}</p>
+        <p className="text-3xl font-bold" style={{ color: total >= 0 ? theme.positive : theme.negative }}>{fmt(total)}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -91,8 +93,8 @@ export default function Accounts() {
                   ))}
                 </div>
               )}
-            <p className="text-2xl font-bold mt-1" style={{ color: '#fff' }}>{a.grams != null ? `${a.grams}g` : formatRupiah(a.balance)}</p>
-            {a.grams != null && <p className="text-xs" style={{ color: 'rgba(255,255,255,0.7)' }}>≈ {formatRupiah(a.balance)}</p>}
+            <p className="text-2xl font-bold mt-1" style={{ color: '#fff' }}>{a.grams != null ? `${a.grams}g` : fmt(a.balance)}</p>
+            {a.grams != null && <p className="text-xs" style={{ color: 'rgba(255,255,255,0.7)' }}>≈ {fmt(a.balance)}</p>}
             {editing === a.id ? (
               <div className="flex gap-1 mt-2">
                 <input type="number" value={editValue} onChange={(e) => setEditValue(e.target.value)}
@@ -104,7 +106,7 @@ export default function Accounts() {
             ) : (
               <p className="text-xs mt-2 cursor-pointer" style={{ color: 'rgba(255,255,255,0.6)' }}
                 onClick={() => { setEditing(a.id); setEditValue(String(a.initialBalance || 0)); }}>
-                {a.currency} · Initial: {a.assetType === 'gold' ? `${a.initialBalance || 0}g` : formatRupiah(a.initialBalance || 0)}
+                {a.currency} · Initial: {a.assetType === 'gold' ? `${a.initialBalance || 0}g` : fmt(a.initialBalance || 0)}
               </p>
             )}
             </div>

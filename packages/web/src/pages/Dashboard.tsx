@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import { formatRupiah, formatDate } from '../lib/utils';
+import { formatDate } from '../lib/utils';
 import { useTheme } from '../lib/theme';
+import { useCurrency } from '../lib/currency';
 import { Eye, EyeOff } from 'lucide-react';
 import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
@@ -29,6 +30,7 @@ function getPeriodDates(period: Period, cycleDay = 1) {
 
 export default function Dashboard() {
   const { theme } = useTheme();
+  const { format: fmt } = useCurrency();
   const [balances, setBalances] = useState<any[]>([]);
   const [expenses, setExpenses] = useState<any[]>([]);
   const [cashflow, setCashflow] = useState<any[]>([]);
@@ -99,7 +101,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="rounded-xl p-4 col-span-2 md:col-span-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
           <p className="text-sm" style={{ color: theme.textMuted }}>Total Balance</p>
-          <p className="text-3xl font-bold" style={{ color: totalBalance >= 0 ? theme.positive : theme.negative }}>{formatRupiah(totalBalance)}</p>
+          <p className="text-3xl font-bold" style={{ color: totalBalance >= 0 ? theme.positive : theme.negative }}>{fmt(totalBalance)}</p>
         </div>
         {balances.map((a) => {
           const c = theme.accent[a.color % theme.accent.length];
@@ -107,7 +109,7 @@ export default function Dashboard() {
             <div key={a.id} className="rounded-xl p-4 flex items-center" style={{ background: c, opacity: a.hidden ? 0.4 : 1 }}>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium truncate" style={{ color: 'rgba(255,255,255,0.8)' }}>{a.name}</p>
-                <p className="text-lg font-semibold" style={{ color: '#fff' }}>{a.hidden ? '••••••' : formatRupiah(a.balance)}</p>
+                <p className="text-lg font-semibold" style={{ color: '#fff' }}>{a.hidden ? '••••••' : fmt(a.balance)}</p>
                 {!a.hidden && a.grams != null && <p className="text-xs" style={{ color: 'rgba(255,255,255,0.6)' }}>{a.grams}g</p>}
               </div>
               <button onClick={() => toggleHidden(a)} className="ml-2"
@@ -125,7 +127,7 @@ export default function Dashboard() {
         {[{ label: 'Income', value: summary.income, color: theme.positive }, { label: 'Expenses', value: summary.expenses, color: theme.negative }, { label: 'Net', value: summary.net, color: summary.net >= 0 ? theme.positive : theme.negative }].map((s) => (
           <div key={s.label} className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
             <p className="text-sm" style={{ color: theme.textMuted }}>{s.label}</p>
-            <p className="text-xl font-bold" style={{ color: s.color }}>{formatRupiah(s.value)}</p>
+            <p className="text-xl font-bold" style={{ color: s.color }}>{fmt(s.value)}</p>
           </div>
         ))}
       </div>
@@ -141,7 +143,7 @@ export default function Dashboard() {
                 <Pie data={expenses.slice(0, 10)} dataKey="total" nameKey="category" cx="50%" cy="50%" outerRadius={100} label={({ category, percent }) => `${category} ${(percent * 100).toFixed(0)}%`}>
                   {expenses.slice(0, 10).map((_, i) => <Cell key={i} fill={theme.accent[i % theme.accent.length]} />)}
                 </Pie>
-                <Tooltip formatter={(v: number) => formatRupiah(v)} contentStyle={{ background: theme.surface, border: `1px solid ${theme.border}`, color: theme.text }} />
+                <Tooltip formatter={(v: number) => fmt(v)} contentStyle={{ background: theme.surface, border: `1px solid ${theme.border}`, color: theme.text }} />
               </PieChart>
             </ResponsiveContainer>
           ) : <p className="text-center py-12" style={{ color: theme.textFaint }}>No data</p>}
@@ -163,7 +165,7 @@ export default function Dashboard() {
               <BarChart data={cashflow}>
                 <XAxis dataKey="period" tick={{ fill: theme.textMuted, fontSize: 11 }} />
                 <YAxis tick={{ fill: theme.textMuted, fontSize: 11 }} tickFormatter={(v) => `${(v / 1e6).toFixed(0)}M`} />
-                <Tooltip formatter={(v: number) => formatRupiah(v)} contentStyle={{ background: theme.surface, border: `1px solid ${theme.border}`, color: theme.text }} />
+                <Tooltip formatter={(v: number) => fmt(v)} contentStyle={{ background: theme.surface, border: `1px solid ${theme.border}`, color: theme.text }} />
                 <Legend />
                 <Bar dataKey="income" fill={theme.positive} name="Income" />
                 <Bar dataKey="expenses" fill={theme.negative} name="Expenses" />
@@ -181,7 +183,7 @@ export default function Dashboard() {
             <LineChart data={networth}>
               <XAxis dataKey="period" tick={{ fill: theme.textMuted, fontSize: 11 }} />
               <YAxis tick={{ fill: theme.textMuted, fontSize: 11 }} tickFormatter={(v) => `${(v / 1e6).toFixed(0)}M`} />
-              <Tooltip formatter={(v: number) => formatRupiah(v)} contentStyle={{ background: theme.surface, border: `1px solid ${theme.border}`, color: theme.text }} />
+              <Tooltip formatter={(v: number) => fmt(v)} contentStyle={{ background: theme.surface, border: `1px solid ${theme.border}`, color: theme.text }} />
               <Line type="monotone" dataKey="balance" stroke={theme.primary} strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
@@ -200,7 +202,7 @@ export default function Dashboard() {
                   <span style={{ color: theme.accent[t.account?.color % theme.accent.length] || theme.textMuted }}>{t.account?.name}</span> · {formatDate(t.date)}
                 </p>
               </div>
-              <p className="font-semibold" style={{ color: t.amount >= 0 ? theme.positive : theme.negative }}>{formatRupiah(t.amount)}</p>
+              <p className="font-semibold" style={{ color: t.amount >= 0 ? theme.positive : theme.negative }}>{fmt(t.amount)}</p>
             </div>
           ))}
         </div>

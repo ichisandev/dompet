@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import { formatRupiah } from '../lib/utils';
+
 import { useTheme } from '../lib/theme';
+import { useCurrency } from '../lib/currency';
 import { Trash2, Plus } from 'lucide-react';
 
 export default function Budgets() {
   const { theme } = useTheme();
+  const { format: fmt } = useCurrency();
   const [budgets, setBudgets] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [name, setName] = useState('');
@@ -58,7 +60,7 @@ export default function Budgets() {
                 </div>
               </div>
               <p className="text-xs mb-2" style={{ color: theme.textMuted }}>
-                {formatRupiah(b.spent)} / {formatRupiah(b.amount)}
+                {fmt(b.spent)} / {fmt(b.amount)}
                 {b.threshold < 100 && <span style={{ color: theme.textFaint }}> · alert at {b.threshold}%</span>}
               </p>
               <div className="w-full rounded-full h-2" style={{ background: theme.surfaceHover }}>

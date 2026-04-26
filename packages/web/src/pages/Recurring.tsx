@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import { formatRupiah, formatDate } from '../lib/utils';
+import { formatDate } from '../lib/utils';
 import { useTheme } from '../lib/theme';
+import { useCurrency } from '../lib/currency';
 import { Trash2, Plus, Play, Pause, Zap } from 'lucide-react';
 
 const FREQUENCIES = ['monthly', 'weekly', 'yearly'];
 
 export default function Recurring() {
   const { theme } = useTheme();
+  const { format: fmt } = useCurrency();
   const [items, setItems] = useState<any[]>([]);
   const [accounts, setAccounts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -107,7 +109,7 @@ export default function Recurring() {
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <span className="font-bold text-lg" style={{ color: r.amount >= 0 ? theme.positive : theme.negative }}>{formatRupiah(r.amount)}</span>
+              <span className="font-bold text-lg" style={{ color: r.amount >= 0 ? theme.positive : theme.negative }}>{fmt(r.amount)}</span>
               <button onClick={() => api.toggleRecurring(r.id).then(reload)} style={{ color: theme.textFaint }} title={r.enabled ? 'Pause' : 'Resume'}>
                 {r.enabled ? <Pause size={16} /> : <Play size={16} />}
               </button>

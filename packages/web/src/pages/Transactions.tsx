@@ -1,11 +1,13 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api';
-import { formatRupiah, formatDate, toInputDate } from '../lib/utils';
+import { formatDate, toInputDate } from '../lib/utils';
 import { useTheme } from '../lib/theme';
+import { useCurrency } from '../lib/currency';
 import { Trash2 } from 'lucide-react';
 
 export default function Transactions() {
   const { theme } = useTheme();
+  const { format: fmt } = useCurrency();
   const [data, setData] = useState<{ data: any[]; total: number; page: number; totalPages: number }>({ data: [], total: 0, page: 1, totalPages: 1 });
   const [accounts, setAccounts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -37,7 +39,7 @@ export default function Transactions() {
     else {
       const result = await api.createTransaction(form);
       if (result.budgetAlerts) {
-        const msg = result.budgetAlerts.map((a: any) => `${a.name}: ${a.percent}% (${formatRupiah(a.spent)} / ${formatRupiah(a.limit)})`).join('\n');
+        const msg = result.budgetAlerts.map((a: any) => `${a.name}: ${a.percent}% (${fmt(a.spent)} / ${fmt(a.limit)})`).join('\n');
         alert(`⚠️ Budget Alert\n${msg}`);
       }
     }
@@ -103,7 +105,7 @@ export default function Transactions() {
                 <td className="p-3">{t.category?.name}</td>
                 <td className="p-3 max-w-xs truncate" style={{ color: theme.textMuted }}>{t.note}</td>
                 <td className="p-3">{t.labels?.map((tl: any) => { const lc = theme.accent[tl.label?.color % theme.accent.length] || theme.textFaint; return <span key={tl.labelId} className="text-xs px-2 py-0.5 rounded mr-1" style={{ background: `${lc}30`, color: lc }}>{tl.label?.name}</span>; })}</td>
-                <td className="p-3 text-right font-semibold" style={{ color: t.amount >= 0 ? theme.positive : theme.negative }}>{formatRupiah(t.amount)}</td>
+                <td className="p-3 text-right font-semibold" style={{ color: t.amount >= 0 ? theme.positive : theme.negative }}>{fmt(t.amount)}</td>
                 <td className="p-3"><button onClick={(e) => { e.stopPropagation(); handleDelete(t.id); }} style={{ color: theme.negative }} className="text-xs"><Trash2 size={14} /></button></td>
               </tr>
             ))}
@@ -133,7 +135,7 @@ export default function Transactions() {
                 <tr key={t.id} style={{ borderBottom: `1px solid ${theme.border}` }}>
                   <td className="px-4 py-2" style={{ color: theme.textFaint }}>{formatDate(t.date)}</td>
                   <td className="px-4 py-2" style={{ color: theme.textFaint }}>{t.note || t.category?.name}</td>
-                  <td className="px-4 py-2" style={{ color: t.amount >= 0 ? theme.positive : theme.negative }}>{formatRupiah(t.amount)}</td>
+                  <td className="px-4 py-2" style={{ color: t.amount >= 0 ? theme.positive : theme.negative }}>{fmt(t.amount)}</td>
                   <td className="px-4 py-2">
                     <button onClick={async () => { await api.restoreTransaction(t.id); api.getTrash().then(setTrash); load(); }}
                       className="text-xs px-2 py-1 rounded" style={{ background: theme.primary, color: theme.bg }}>Restore</button>

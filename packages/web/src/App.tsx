@@ -1,5 +1,6 @@
 import { Routes, Route, NavLink } from 'react-router-dom';
 import { ThemeProvider, useTheme } from './lib/theme';
+import { CurrencyProvider } from './lib/currency';
 import Dashboard from './pages/Dashboard';
 import Transactions from './pages/Transactions';
 import Accounts from './pages/Accounts';
@@ -69,7 +70,9 @@ function Shell() {
 export default function App() {
   return (
     <ThemeProvider>
-      <Shell />
+      <CurrencyProvider>
+        <Shell />
+      </CurrencyProvider>
     </ThemeProvider>
   );
 }
