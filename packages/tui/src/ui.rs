@@ -50,7 +50,7 @@ pub fn draw(f: &mut Frame, app: &App) {
     } else {
         let help = match app.tab {
             Tab::Dashboard => "j/k:navigate sections  r:refresh  q:quit  1-6:tabs",
-            Tab::Transactions => "a:add  e:edit  d:delete  /:search  f:filter  n/p:page  j/k:scroll",
+            Tab::Transactions => "a:add  e:edit  d:delete  /:search  f:filter  n/p:page  x:trash  u:restore",
             Tab::Accounts => "a:add  h:toggle hidden  d:delete  t:transfer  j/k:scroll",
             Tab::Budgets => "a:add  d:delete  j/k:scroll",
             Tab::Recurring => "a:add  d:delete  t:toggle  p:process due  j/k:scroll",
@@ -234,7 +234,11 @@ fn draw_transactions(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
 
     let chunks = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Length(1), Constraint::Min(0), Constraint::Length(1)])
+        .constraints(if app.show_trash {
+            vec![Constraint::Length(1), Constraint::Percentage(60), Constraint::Percentage(40), Constraint::Length(1)]
+        } else {
+            vec![Constraint::Length(1), Constraint::Min(0), Constraint::Length(0), Constraint::Length(1)]
+        })
         .split(area);
 
     let mut filter_spans = vec![Span::styled(" ", Style::default())];
@@ -268,9 +272,24 @@ fn draw_transactions(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
     ]).header(header).block(blk(" Transactions ", t));
     f.render_widget(table, chunks[1]);
 
+    // Trash view
+    if app.show_trash {
+        let trash_rows: Vec<Row> = app.trash.iter().enumerate().map(|(i, tx)| {
+            let sel = if i == app.trash_selected { s!(bg t.surface) } else { Style::default() };
+            Row::new(vec![
+                Cell::from(format_date_display(&tx.date)),
+                Cell::from(tx.note.clone()),
+                Cell::from(format_rupiah(tx.amount)).style(s!(if tx.amount >= 0.0 { t.positive } else { t.negative })),
+            ]).style(sel)
+        }).collect();
+        let trash_table = Table::new(trash_rows, [Constraint::Length(12), Constraint::Min(10), Constraint::Length(18)])
+            .block(blk(" Trash (u:restore) ", t));
+        f.render_widget(trash_table, chunks[2]);
+    }
+
     f.render_widget(Paragraph::new(Span::styled(
         format!(" Page {}/{} ", app.tx_page, app.tx_total_pages), s!(t.text_faint)
-    )), chunks[2]);
+    )), chunks[3]);
 }
 
 fn draw_accounts(f: &mut Frame, app: &App, area: Rect, t: &Theme) {

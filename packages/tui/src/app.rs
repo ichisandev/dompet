@@ -141,6 +141,9 @@ pub struct App {
     pub tx_filter_account: String,
     pub tx_filter_type: String,
     pub searching: bool,
+    pub show_trash: bool,
+    pub trash: Vec<Transaction>,
+    pub trash_selected: usize,
 
     // Transaction form
     pub tx_form_active: bool,
@@ -223,7 +226,7 @@ impl App {
             expense_structure: vec![], cashflow: vec![], dash_section: 0,
             transactions: vec![], tx_page: 1, tx_total_pages: 1, tx_selected: 0,
             tx_search: String::new(), tx_filter_account: String::new(), tx_filter_type: String::new(),
-            searching: false,
+            searching: false, show_trash: false, trash: vec![], trash_selected: 0,
             tx_form_active: false, tx_form_editing: None, tx_field: TxField::Account,
             tx_form_account_idx: 0, tx_form_category_idx: 0, tx_form_type_idx: 0,
             tx_form_amount: String::new(), tx_form_note: String::new(), tx_form_date: today,
@@ -415,6 +418,26 @@ impl App {
             let id = tx.id.clone();
             match self.api.delete_transaction(&id).await {
                 Ok(_) => { self.status = Some("Transaction deleted".into()); self.load_transactions().await; }
+                Err(e) => self.error = Some(e),
+            }
+        }
+    }
+
+    pub async fn toggle_trash(&mut self) {
+        self.show_trash = !self.show_trash;
+        if self.show_trash {
+            match self.api.get_trash().await {
+                Ok(t) => { self.trash = t; self.trash_selected = 0; }
+                Err(e) => self.error = Some(e),
+            }
+        }
+    }
+
+    pub async fn restore_selected_trash(&mut self) {
+        if let Some(tx) = self.trash.get(self.trash_selected) {
+            let id = tx.id.clone();
+            match self.api.restore_transaction(&id).await {
+                Ok(_) => { self.status = Some("Restored".into()); self.toggle_trash().await; self.load_transactions().await; }
                 Err(e) => self.error = Some(e),
             }
         }

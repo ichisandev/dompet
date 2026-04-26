@@ -338,6 +338,16 @@ impl Api {
         self.post("/transfers", &serde_json::json!({"fromAccountId": from, "toAccountId": to, "amount": amount, "note": note})).await
     }
 
+    // Trash
+    pub async fn get_trash(&self) -> Result<Vec<Transaction>, String> {
+        self.get("/transactions/trash").await
+    }
+    pub async fn restore_transaction(&self, id: &str) -> Result<Value, String> {
+        self.client.patch(self.url(&format!("/transactions/{}/restore", id))).send().await
+            .map_err(|e| e.to_string())?
+            .json().await.map_err(|e| e.to_string())
+    }
+
     // Settings
     pub async fn get_cycle_start_day(&self) -> Result<i64, String> {
         let v: Value = self.get("/settings/cycle-start-day").await?;

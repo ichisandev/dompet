@@ -170,6 +170,8 @@ async fn handle_tx_input(app: &mut App, key: KeyCode) {
             app.load_transactions().await;
         }
         KeyCode::Char('r') => app.load_transactions().await,
+        KeyCode::Char('x') => app.toggle_trash().await,
+        KeyCode::Char('u') if app.show_trash => app.restore_selected_trash().await,
         _ => {}
     }
 }
