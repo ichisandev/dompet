@@ -74,6 +74,8 @@ export const api = {
   setCycleStartDay: (cycleStartDay: number) => request<{ cycleStartDay: number }>('/settings/cycle-start-day', { method: 'PUT', body: JSON.stringify({ cycleStartDay }) }),
   getCurrency: () => request<{ currency: string; locale: string }>('/settings/currency'),
   setCurrency: (data: { currency: string; locale: string }) => request<any>('/settings/currency', { method: 'PUT', body: JSON.stringify(data) }),
+  getDashboardWidgets: () => request<{ widgets: string[] }>('/settings/dashboard-widgets'),
+  setDashboardWidgets: (widgets: string[]) => request<any>('/settings/dashboard-widgets', { method: 'PUT', body: JSON.stringify({ widgets }) }),
 
   // Recurring
   getRecurring: () => request<any[]>('/recurring'),

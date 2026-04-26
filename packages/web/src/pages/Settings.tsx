@@ -9,10 +9,19 @@ export default function Settings() {
   const [cycleDay, setCycleDay] = useState(1);
   const [currency, setCurrency] = useState('IDR');
   const [locale, setLocale] = useState('id-ID');
+  const [widgets, setWidgets] = useState<string[]>(['summary', 'accounts', 'expenses', 'cashflow', 'networth', 'recent']);
+  const allWidgets = [
+    { id: 'summary', label: 'Income/Expenses/Net' },
+    { id: 'accounts', label: 'Account Balances' },
+    { id: 'expenses', label: 'Expense Structure + Cash Flow' },
+    { id: 'networth', label: 'Net Worth Chart' },
+    { id: 'recent', label: 'Recent Transactions' },
+  ];
 
   useEffect(() => {
     api.getCycleStartDay().then((r) => setCycleDay(r.cycleStartDay)).catch(() => {});
     api.getCurrency().then((r) => { setCurrency(r.currency); setLocale(r.locale); }).catch(() => {});
+    api.getDashboardWidgets().then((r) => setWidgets(r.widgets)).catch(() => {});
   }, []);
 
   const saveCycleDay = async (day: number) => {
@@ -23,6 +32,12 @@ export default function Settings() {
   const saveCurrency = async (c: string, l: string) => {
     setCurrency(c); setLocale(l);
     await api.setCurrency({ currency: c, locale: l });
+  };
+
+  const toggleWidget = async (id: string) => {
+    const next = widgets.includes(id) ? widgets.filter(w => w !== id) : [...widgets, id];
+    setWidgets(next);
+    await api.setDashboardWidgets(next);
   };
 
   return (
@@ -93,6 +108,19 @@ export default function Settings() {
             <option value="SGD|en-SG">SGD — S$ (Singapore Dollar)</option>
             <option value="MYR|ms-MY">MYR — RM (Malaysian Ringgit)</option>
           </select>
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="font-semibold" style={{ color: theme.textMuted }}>Dashboard Widgets</h3>
+        <div className="rounded-xl p-4 space-y-2" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+          {allWidgets.map((w) => (
+            <label key={w.id} className="flex items-center gap-3 cursor-pointer">
+              <input type="checkbox" checked={widgets.includes(w.id)} onChange={() => toggleWidget(w.id)}
+                style={{ accentColor: theme.primary }} />
+              <span className="text-sm">{w.label}</span>
+            </label>
+          ))}
         </div>
       </div>
 

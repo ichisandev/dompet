@@ -35,6 +35,7 @@ export default function Dashboard() {
   const [recent, setRecent] = useState<any[]>([]);
   const [summary, setSummary] = useState({ income: 0, expenses: 0, net: 0 });
   const [networth, setNetworth] = useState<any[]>([]);
+  const [widgets, setWidgets] = useState<string[]>(['summary', 'accounts', 'expenses', 'cashflow', 'networth', 'recent']);
   const [granularity, setGranularity] = useState<Granularity>('monthly');
   const [period, setPeriod] = useState<Period>('year');
   const [cycleDay, setCycleDay] = useState(1);
@@ -46,6 +47,7 @@ export default function Dashboard() {
     api.getRecent(10).then(setRecent);
     api.getNetworth().then(setNetworth);
     api.getCycleStartDay().then((r) => setCycleDay(r.cycleStartDay)).catch(() => {});
+    api.getDashboardWidgets().then((r) => setWidgets(r.widgets)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -93,6 +95,7 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {widgets.includes('accounts') && (
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="rounded-xl p-4 col-span-2 md:col-span-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
           <p className="text-sm" style={{ color: theme.textMuted }}>Total Balance</p>
@@ -115,7 +118,9 @@ export default function Dashboard() {
           );
         })}
       </div>
+      )}
 
+      {widgets.includes('summary') && (
       <div className="grid grid-cols-3 gap-3">
         {[{ label: 'Income', value: summary.income, color: theme.positive }, { label: 'Expenses', value: summary.expenses, color: theme.negative }, { label: 'Net', value: summary.net, color: summary.net >= 0 ? theme.positive : theme.negative }].map((s) => (
           <div key={s.label} className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
@@ -124,7 +129,9 @@ export default function Dashboard() {
           </div>
         ))}
       </div>
+      )}
 
+      {widgets.includes('expenses') && (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
           <h3 className="font-semibold mb-4">Expense Structure</h3>
@@ -165,8 +172,9 @@ export default function Dashboard() {
           ) : <p className="text-center py-12" style={{ color: theme.textFaint }}>No data</p>}
         </div>
       </div>
+      )}
 
-      {networth.length > 1 && (
+      {widgets.includes('networth') && networth.length > 1 && (
         <div className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
           <h3 className="font-semibold mb-4">Net Worth Over Time</h3>
           <ResponsiveContainer width="100%" height={250}>
@@ -180,6 +188,7 @@ export default function Dashboard() {
         </div>
       )}
 
+      {widgets.includes('recent') && (
       <div className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
         <h3 className="font-semibold mb-4">Recent Transactions</h3>
         <div className="space-y-2">
@@ -196,6 +205,7 @@ export default function Dashboard() {
           ))}
         </div>
       </div>
+      )}
     </div>
   );
 }

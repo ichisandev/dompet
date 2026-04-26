@@ -13,13 +13,15 @@ interface Settings {
   cycleStartDay: number;
   currency: string;
   locale: string;
+  dashboardWidgets: string[];
 }
 
 function load(): Settings {
   try {
-    return { currency: 'IDR', locale: 'id-ID', ...JSON.parse(readFileSync(SETTINGS_PATH, 'utf-8')) };
+    const s = JSON.parse(readFileSync(SETTINGS_PATH, 'utf-8'));
+    return { currency: 'IDR', locale: 'id-ID', dashboardWidgets: ['summary', 'accounts', 'expenses', 'cashflow', 'networth', 'recent'], ...s };
   } catch {
-    return { theme: DEFAULT_THEME, cycleStartDay: 1, currency: 'IDR', locale: 'id-ID' };
+    return { theme: DEFAULT_THEME, cycleStartDay: 1, currency: 'IDR', locale: 'id-ID', dashboardWidgets: ['summary', 'accounts', 'expenses', 'cashflow', 'networth', 'recent'] };
   }
 }
 
@@ -69,6 +71,16 @@ settingsRouter.put('/currency', (req, res) => {
   if (locale) settings.locale = locale;
   save(settings);
   res.json({ currency: settings.currency, locale: settings.locale });
+});
+
+settingsRouter.get('/dashboard-widgets', (_req, res) => {
+  res.json({ widgets: settings.dashboardWidgets });
+});
+
+settingsRouter.put('/dashboard-widgets', (req, res) => {
+  const { widgets } = req.body;
+  if (Array.isArray(widgets)) { settings.dashboardWidgets = widgets; save(settings); }
+  res.json({ widgets: settings.dashboardWidgets });
 });
 
 import { getGoldPrice } from '../services/goldPrice';
