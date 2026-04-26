@@ -4,7 +4,7 @@ import { formatDate } from '../lib/utils';
 import { useTheme } from '../lib/theme';
 import { useCurrency } from '../lib/currency';
 import { Eye, EyeOff } from 'lucide-react';
-import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 type Granularity = 'weekly' | 'monthly';
 type Period = 'month' | 'quarter' | 'year' | 'all' | 'custom';
@@ -40,6 +40,7 @@ export default function Dashboard() {
   const [widgets, setWidgets] = useState<string[]>(['summary', 'accounts', 'expenses', 'cashflow', 'networth', 'recent']);
   const [trends, setTrends] = useState<any[]>([]);
   const [savingsRate, setSavingsRate] = useState<any[]>([]);
+  const [dailySpending, setDailySpending] = useState<any[]>([]);
   const [granularity, setGranularity] = useState<Granularity>('monthly');
   const [period, setPeriod] = useState<Period>('year');
   const [cycleDay, setCycleDay] = useState(1);
@@ -52,6 +53,7 @@ export default function Dashboard() {
     api.getNetworth().then(setNetworth);
     api.getTrends().then(setTrends).catch(() => {});
     api.getSavingsRate().then(setSavingsRate).catch(() => {});
+    api.getDailySpending().then(setDailySpending).catch(() => {});
     api.getCycleStartDay().then((r) => setCycleDay(r.cycleStartDay)).catch(() => {});
     api.getDashboardWidgets().then((r) => setWidgets(r.widgets)).catch(() => {});
   }, []);
@@ -178,6 +180,67 @@ export default function Dashboard() {
           ) : <p className="text-center py-12" style={{ color: theme.textFaint }}>No data</p>}
         </div>
       </div>
+      )}
+
+      {cashflow.length > 1 && (
+        <div className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+          <h3 className="font-semibold mb-4">Income vs Expenses</h3>
+          <ResponsiveContainer width="100%" height={250}>
+            <AreaChart data={cashflow}>
+              <XAxis dataKey="period" tick={{ fill: theme.textMuted, fontSize: 11 }} />
+              <YAxis tick={{ fill: theme.textMuted, fontSize: 11 }} tickFormatter={(v) => `${(v / 1e6).toFixed(0)}M`} />
+              <Tooltip formatter={(v: number) => fmt(v)} contentStyle={{ background: theme.surface, border: `1px solid ${theme.border}`, color: theme.text }} />
+              <Area type="monotone" dataKey="income" stroke={theme.positive} fill={`${theme.positive}30`} name="Income" />
+              <Area type="monotone" dataKey="expenses" stroke={theme.negative} fill={`${theme.negative}30`} name="Expenses" />
+              <Legend />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+
+      {expenses.length > 0 && (
+        <div className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+          <h3 className="font-semibold mb-4">Top Spending Categories</h3>
+          <ResponsiveContainer width="100%" height={Math.min(expenses.length * 35 + 20, 350)}>
+            <BarChart data={expenses.slice(0, 10)} layout="vertical">
+              <XAxis type="number" tick={{ fill: theme.textMuted, fontSize: 11 }} tickFormatter={(v) => `${(v / 1e6).toFixed(1)}M`} />
+              <YAxis type="category" dataKey="category" tick={{ fill: theme.textMuted, fontSize: 11 }} width={120} />
+              <Tooltip formatter={(v: number) => fmt(v)} contentStyle={{ background: theme.surface, border: `1px solid ${theme.border}`, color: theme.text }} />
+              <Bar dataKey="total" fill={theme.negative} radius={[0, 4, 4, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+
+      {dailySpending.length > 0 && (
+        <div className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+          <h3 className="font-semibold mb-4">Daily Spending (90 days)</h3>
+          <div className="flex flex-wrap gap-[3px]">
+            {(() => {
+              const max = Math.max(...dailySpending.map(d => d.total));
+              const dayMap = new Map(dailySpending.map(d => [d.date, d.total]));
+              const cells = [];
+              const now = new Date();
+              for (let i = 89; i >= 0; i--) {
+                const d = new Date(now);
+                d.setDate(d.getDate() - i);
+                const key = d.toISOString().slice(0, 10);
+                const val = dayMap.get(key) || 0;
+                const intensity = max > 0 ? val / max : 0;
+                const opacity = val === 0 ? 0.05 : 0.15 + intensity * 0.85;
+                cells.push(
+                  <div key={key} title={`${key}: ${fmt(val)}`}
+                    className="w-3 h-3 rounded-sm"
+                    style={{ background: theme.negative, opacity }} />
+                );
+              }
+              return cells;
+            })()}
+          </div>
+          <div className="flex justify-between mt-2 text-xs" style={{ color: theme.textFaint }}>
+            <span>90 days ago</span><span>Today</span>
+          </div>
+        </div>
       )}
 
       {trends.length > 0 && (

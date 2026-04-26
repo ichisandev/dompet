@@ -62,6 +62,7 @@ export const api = {
   getNetworth: () => request<any[]>('/dashboard/networth'),
   getTrends: () => request<any[]>('/dashboard/trends'),
   getSavingsRate: () => request<any[]>('/dashboard/savings-rate'),
+  getDailySpending: () => request<any[]>('/dashboard/daily-spending'),
   getSummary: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     return request<{ income: number; expenses: number; net: number }>(`/dashboard/summary${qs}`);

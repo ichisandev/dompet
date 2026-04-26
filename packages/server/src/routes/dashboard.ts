@@ -96,6 +96,21 @@ dashboardRouter.get('/recent', async (req, res) => {
   res.json(transactions);
 });
 
+dashboardRouter.get('/daily-spending', async (_req, res) => {
+  const ninetyDaysAgo = new Date();
+  ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+  const transactions = await prisma.transaction.findMany({
+    where: { deletedAt: null, type: 'Expenses', transfer: false, date: { gte: ninetyDaysAgo }, account: { hidden: false } },
+    select: { amount: true, date: true },
+  });
+  const days = new Map<string, number>();
+  for (const t of transactions) {
+    const key = new Date(t.date).toISOString().slice(0, 10);
+    days.set(key, (days.get(key) || 0) + Math.abs(t.amount));
+  }
+  res.json([...days.entries()].map(([date, total]) => ({ date, total })).sort((a, b) => a.date.localeCompare(b.date)));
+});
+
 dashboardRouter.get('/savings-rate', async (_req, res) => {
   const transactions = await prisma.transaction.findMany({
     where: { deletedAt: null, transfer: false, account: { hidden: false } },
