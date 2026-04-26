@@ -19,6 +19,9 @@ export const api = {
   // Categories
   getCategories: () => request<any[]>('/categories'),
   createCategory: (data: any) => request<any>('/categories', { method: 'POST', body: JSON.stringify(data) }),
+  updateCategory: (id: string, data: any) => request<any>(`/categories/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteCategory: (id: string) => request<any>(`/categories/${id}`, { method: 'DELETE' }),
+  mergeCategory: (id: string, targetId: string) => request<any>(`/categories/${id}/merge/${targetId}`, { method: 'POST' }),
 
   // Labels
   getLabels: () => request<any[]>('/labels'),

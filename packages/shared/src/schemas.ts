@@ -27,6 +27,7 @@ export const createAccountSchema = z.object({
 
 export const createCategorySchema = z.object({
   name: z.string().min(1),
+  color: z.number().int().default(0),
   envelopeId: z.number().int().default(0),
   isCustom: z.boolean().default(false),
 });
