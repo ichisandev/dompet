@@ -161,6 +161,11 @@ pub struct App {
     pub acc_form_name: String,
     pub acc_form_asset_type_idx: usize, // 0=cash, 1=gold
     pub acc_form_initial_balance: String,
+    pub transfer_active: bool,
+    pub transfer_from_idx: usize,
+    pub transfer_to_idx: usize,
+    pub transfer_amount: String,
+    pub transfer_field: usize, // 0=from, 1=to, 2=amount
 
     // Categories & Labels (cached for forms)
     pub categories: Vec<Category>,
@@ -225,6 +230,7 @@ impl App {
             accounts: vec![], acc_selected: 0,
             acc_form_active: false, acc_field: AccField::Name,
             acc_form_name: String::new(), acc_form_asset_type_idx: 0, acc_form_initial_balance: String::new(),
+            transfer_active: false, transfer_from_idx: 0, transfer_to_idx: 1, transfer_amount: String::new(), transfer_field: 0,
             categories: vec![], labels: vec![],
             budgets: vec![], budget_selected: 0,
             budget_form_active: false, budget_field: BudgetField::Name,
@@ -444,6 +450,28 @@ impl App {
                 Ok(_) => { self.status = Some("Account deleted".into()); self.load_accounts().await; }
                 Err(e) => self.error = Some(e),
             }
+        }
+    }
+
+    pub fn open_transfer(&mut self) {
+        self.transfer_active = true;
+        self.mode = InputMode::Editing;
+        self.transfer_from_idx = 0;
+        self.transfer_to_idx = if self.accounts.len() > 1 { 1 } else { 0 };
+        self.transfer_amount.clear();
+        self.transfer_field = 0;
+    }
+
+    pub async fn submit_transfer(&mut self) {
+        if self.accounts.len() < 2 { return; }
+        let from = &self.accounts[self.transfer_from_idx.min(self.accounts.len() - 1)];
+        let to = &self.accounts[self.transfer_to_idx.min(self.accounts.len() - 1)];
+        if from.id == to.id { self.error = Some("Cannot transfer to same account".into()); return; }
+        let amount: f64 = self.transfer_amount.parse().unwrap_or(0.0);
+        if amount <= 0.0 { self.error = Some("Amount must be positive".into()); return; }
+        match self.api.create_transfer(&from.id, &to.id, amount, "Transfer").await {
+            Ok(_) => { self.status = Some("Transfer completed".into()); self.transfer_active = false; self.mode = InputMode::Normal; self.load_accounts().await; }
+            Err(e) => self.error = Some(e),
         }
     }
 

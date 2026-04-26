@@ -51,7 +51,7 @@ pub fn draw(f: &mut Frame, app: &App) {
         let help = match app.tab {
             Tab::Dashboard => "j/k:navigate sections  r:refresh  q:quit  1-6:tabs",
             Tab::Transactions => "a:add  e:edit  d:delete  /:search  f:filter  n/p:page  j/k:scroll",
-            Tab::Accounts => "a:add  h:toggle hidden  d:delete  j/k:scroll",
+            Tab::Accounts => "a:add  h:toggle hidden  d:delete  t:transfer  j/k:scroll",
             Tab::Budgets => "a:add  d:delete  j/k:scroll",
             Tab::Recurring => "a:add  d:delete  t:toggle  p:process due  j/k:scroll",
             Tab::Reconcile => "a:new reconciliation  j/k:scroll",
@@ -275,6 +275,7 @@ fn draw_transactions(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
 
 fn draw_accounts(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
     if app.acc_form_active { return draw_form(f, app, area, t, FormKind::Account); }
+    if app.transfer_active { return draw_form(f, app, area, t, FormKind::Transfer); }
 
     let header = Row::new(vec!["Name", "Type", "Balance", "Hidden"]).style(s!(t.primary, bold));
     let rows: Vec<Row> = app.accounts.iter().enumerate().map(|(i, a)| {
@@ -421,7 +422,7 @@ fn draw_settings(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
 
 // --- Unified form renderer ---
 
-enum FormKind { Transaction, Account, Budget, Reconcile, Recurring }
+enum FormKind { Transaction, Account, Budget, Reconcile, Recurring, Transfer }
 
 fn draw_form(f: &mut Frame, app: &App, area: Rect, t: &Theme, kind: FormKind) {
     match kind {
@@ -534,6 +535,19 @@ fn draw_form(f: &mut Frame, app: &App, area: Rect, t: &Theme, kind: FormKind) {
                 render_field(f, fields[i], label, value, app.recur_field == *field, t);
             }
             render_help(f, fields[8], "Tab/↑↓:navigate  ←/→:select  Enter:submit  Esc:cancel", t);
+        }
+        FormKind::Transfer => {
+            let inner = blk(" Transfer Between Accounts ", t).inner(area);
+            f.render_widget(blk(" Transfer Between Accounts ", t), area);
+            let fields = Layout::default().direction(Direction::Vertical)
+                .constraints([Constraint::Length(2), Constraint::Length(2), Constraint::Length(2), Constraint::Length(1)])
+                .split(inner);
+            let from_name = app.accounts.get(app.transfer_from_idx).map(|a| a.name.as_str()).unwrap_or("(none)");
+            let to_name = app.accounts.get(app.transfer_to_idx).map(|a| a.name.as_str()).unwrap_or("(none)");
+            render_field(f, fields[0], "From", &format!("◀ {} ▶", from_name), app.transfer_field == 0, t);
+            render_field(f, fields[1], "To", &format!("◀ {} ▶", to_name), app.transfer_field == 1, t);
+            render_field(f, fields[2], "Amount", &app.transfer_amount, app.transfer_field == 2, t);
+            render_help(f, fields[3], "Tab/↑↓:navigate  ←/→:select  Enter:submit  Esc:cancel", t);
         }
     }
 }

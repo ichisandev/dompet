@@ -81,6 +81,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         Tab::Accounts if app.acc_form_active => {
                             handle_acc_form_input(&mut app, key.code).await;
                         }
+                        Tab::Accounts if app.transfer_active => {
+                            handle_transfer_form_input(&mut app, key.code).await;
+                        }
                         Tab::Budgets if app.budget_form_active => {
                             handle_budget_form_input(&mut app, key.code).await;
                         }
@@ -216,6 +219,7 @@ async fn handle_acc_input(app: &mut App, key: KeyCode) {
         KeyCode::Char('a') => app.open_acc_form(),
         KeyCode::Char('h') => app.toggle_account_hidden().await,
         KeyCode::Char('d') => app.delete_selected_account().await,
+        KeyCode::Char('t') => app.open_transfer(),
         KeyCode::Char('r') => app.load_tab().await,
         _ => {}
     }
@@ -240,6 +244,30 @@ async fn handle_acc_form_input(app: &mut App, key: KeyCode) {
             AccField::InitialBalance => { if c.is_ascii_digit() || c == '.' || c == '-' { app.acc_form_initial_balance.push(c); } }
             _ => {}
         },
+        _ => {}
+    }
+}
+
+async fn handle_transfer_form_input(app: &mut App, key: KeyCode) {
+    match key {
+        KeyCode::Esc => { app.transfer_active = false; app.mode = InputMode::Normal; }
+        KeyCode::Enter => app.submit_transfer().await,
+        KeyCode::Tab | KeyCode::Down => { app.transfer_field = (app.transfer_field + 1).min(2); }
+        KeyCode::BackTab | KeyCode::Up => { if app.transfer_field > 0 { app.transfer_field -= 1; } }
+        KeyCode::Left => match app.transfer_field {
+            0 => { if app.transfer_from_idx > 0 { app.transfer_from_idx -= 1; } }
+            1 => { if app.transfer_to_idx > 0 { app.transfer_to_idx -= 1; } }
+            _ => {}
+        },
+        KeyCode::Right => match app.transfer_field {
+            0 => { if app.transfer_from_idx + 1 < app.accounts.len() { app.transfer_from_idx += 1; } }
+            1 => { if app.transfer_to_idx + 1 < app.accounts.len() { app.transfer_to_idx += 1; } }
+            _ => {}
+        },
+        KeyCode::Backspace if app.transfer_field == 2 => { app.transfer_amount.pop(); }
+        KeyCode::Char(c) if app.transfer_field == 2 => {
+            if c.is_ascii_digit() || c == '.' { app.transfer_amount.push(c); }
+        }
         _ => {}
     }
 }

@@ -333,6 +333,11 @@ impl Api {
         self.post("/recurring/process", &serde_json::json!({})).await
     }
 
+    // Transfers
+    pub async fn create_transfer(&self, from: &str, to: &str, amount: f64, note: &str) -> Result<Value, String> {
+        self.post("/transfers", &serde_json::json!({"fromAccountId": from, "toAccountId": to, "amount": amount, "note": note})).await
+    }
+
     // Settings
     pub async fn get_cycle_start_day(&self) -> Result<i64, String> {
         let v: Value = self.get("/settings/cycle-start-day").await?;

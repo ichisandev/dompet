@@ -72,4 +72,8 @@ export const api = {
   deleteRecurring: (id: string) => request<any>(`/recurring/${id}`, { method: 'DELETE' }),
   toggleRecurring: (id: string) => request<any>(`/recurring/${id}/toggle`, { method: 'PATCH' }),
   processRecurring: () => request<any>('/recurring/process', { method: 'POST' }),
+
+  // Transfers
+  createTransfer: (data: { fromAccountId: string; toAccountId: string; amount: number; note?: string; date?: string }) =>
+    request<any>('/transfers', { method: 'POST', body: JSON.stringify(data) }),
 };

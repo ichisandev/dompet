@@ -12,6 +12,7 @@ import { reconcileRouter } from './routes/reconcile';
 import { settingsRouter } from './routes/settings';
 import { budgetRouter } from './routes/budgets';
 import { recurringRouter } from './routes/recurring';
+import { transferRouter } from './routes/transfers';
 
 dotenv.config();
 
@@ -30,6 +31,7 @@ app.use('/api/reconcile', reconcileRouter);
 app.use('/api/settings', settingsRouter);
 app.use('/api/budgets', budgetRouter);
 app.use('/api/recurring', recurringRouter);
+app.use('/api/transfers', transferRouter);
 
 // Serve web app in production
 const webDist = resolve(__dirname, '../../web/dist');

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { formatRupiah } from '../lib/utils';
 import { useTheme } from '../lib/theme';
-import { Check, X, Trash2 } from 'lucide-react';
+import { Check, X, Trash2, ArrowRightLeft } from 'lucide-react';
 
 export default function Accounts() {
   const { theme } = useTheme();
@@ -15,6 +15,11 @@ export default function Accounts() {
   const [colorPicking, setColorPicking] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
+  const [showTransfer, setShowTransfer] = useState(false);
+  const [tfFrom, setTfFrom] = useState('');
+  const [tfTo, setTfTo] = useState('');
+  const [tfAmount, setTfAmount] = useState('');
+  const [tfNote, setTfNote] = useState('');
 
   const reload = () => api.getBalances().then(setAccounts);
   useEffect(() => { reload(); }, []);
@@ -133,6 +138,39 @@ export default function Accounts() {
         </div>
         <button type="submit" className="px-4 py-2 rounded-lg text-sm font-semibold" style={{ background: theme.primary, color: theme.bg }}>Add</button>
       </form>
+
+      <div className="space-y-3">
+        <button onClick={() => setShowTransfer(!showTransfer)} className="flex items-center gap-2 text-sm font-semibold" style={{ color: theme.primary }}>
+          <ArrowRightLeft size={16} /> Transfer Between Accounts
+        </button>
+        {showTransfer && (
+          <form onSubmit={async (e) => {
+            e.preventDefault();
+            if (!tfFrom || !tfTo || !tfAmount || tfFrom === tfTo) return;
+            await api.createTransfer({ fromAccountId: tfFrom, toAccountId: tfTo, amount: parseFloat(tfAmount) });
+            setTfAmount(''); setTfNote(''); setShowTransfer(false); reload();
+          }} className="rounded-xl p-4 space-y-3" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+            <div className="flex gap-2 items-center">
+              <select value={tfFrom} onChange={e => setTfFrom(e.target.value)} style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14, flex: 1 }}>
+                <option value="">From...</option>
+                {accounts.filter(a => !a.hidden).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
+              <ArrowRightLeft size={18} style={{ color: theme.textFaint, flexShrink: 0 }} />
+              <select value={tfTo} onChange={e => setTfTo(e.target.value)} style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14, flex: 1 }}>
+                <option value="">To...</option>
+                {accounts.filter(a => !a.hidden).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
+            </div>
+            <div className="flex gap-2">
+              <input type="number" value={tfAmount} onChange={e => setTfAmount(e.target.value)} placeholder="Amount"
+                style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14, flex: 1 }} />
+              <input type="text" value={tfNote} onChange={e => setTfNote(e.target.value)} placeholder="Note (optional)"
+                style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14, flex: 1 }} />
+              <button type="submit" className="px-4 py-2 rounded-lg text-sm font-semibold" style={{ background: theme.primary, color: theme.bg }}>Transfer</button>
+            </div>
+          </form>
+        )}
+      </div>
     </div>
   );
 }
