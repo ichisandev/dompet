@@ -37,6 +37,24 @@ transactionsRouter.get('/', async (req, res) => {
   res.json({ data: transactions, total, page: parseInt(page) || 1, totalPages: Math.ceil(total / take) });
 });
 
+transactionsRouter.post('/split', async (req, res) => {
+  const { accountId, date, note, type, splits } = req.body;
+  if (!splits?.length) return res.status(400).json({ error: 'splits required' });
+  const txs = await prisma.$transaction(
+    splits.map((s: { categoryId: string; amount: number }) =>
+      prisma.transaction.create({
+        data: {
+          accountId, categoryId: s.categoryId,
+          amount: type === 'Expenses' ? -Math.abs(s.amount) : Math.abs(s.amount),
+          type, note: note || '', date: new Date(date),
+        },
+        include: { account: true, category: true },
+      })
+    )
+  );
+  res.status(201).json(txs);
+});
+
 transactionsRouter.post('/', async (req, res) => {
   const { labelIds, ...data } = createTransactionSchema.parse(req.body);
   const transaction = await prisma.transaction.create({

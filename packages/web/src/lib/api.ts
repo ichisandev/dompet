@@ -79,4 +79,8 @@ export const api = {
   // Transfers
   createTransfer: (data: { fromAccountId: string; toAccountId: string; amount: number; note?: string; date?: string }) =>
     request<any>('/transfers', { method: 'POST', body: JSON.stringify(data) }),
+
+  // Split transaction
+  createSplit: (data: { accountId: string; date: string; note: string; type: string; splits: { categoryId: string; amount: number }[] }) =>
+    request<any>('/transactions/split', { method: 'POST', body: JSON.stringify(data) }),
 };

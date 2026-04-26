@@ -13,6 +13,7 @@ export default function Transactions() {
   const [filters, setFilters] = useState<Record<string, string>>({ page: '1', limit: '30' });
   const [editing, setEditing] = useState<any | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [showSplit, setShowSplit] = useState(false);
 
   useEffect(() => {
     api.getAccounts().then(setAccounts);
@@ -52,7 +53,10 @@ export default function Transactions() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold">Transactions</h2>
-        <button onClick={() => { setEditing(null); setShowForm(true); }} className="px-4 py-2 rounded-lg text-sm font-semibold" style={{ background: theme.primary, color: theme.bg }}>+ Add</button>
+        <div className="flex gap-2">
+          <button onClick={() => setShowSplit(true)} className="px-4 py-2 rounded-lg text-sm" style={{ background: theme.surface, color: theme.textMuted }}>Split</button>
+          <button onClick={() => { setEditing(null); setShowForm(true); }} className="px-4 py-2 rounded-lg text-sm font-semibold" style={{ background: theme.primary, color: theme.bg }}>+ Add</button>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -107,6 +111,7 @@ export default function Transactions() {
       </div>
 
       {showForm && <TransactionForm theme={theme} accounts={accounts} categories={categories} labels={labels} initial={editing} onSave={handleSave} onClose={() => { setShowForm(false); setEditing(null); }} />}
+      {showSplit && <SplitForm theme={theme} accounts={accounts} categories={categories} onSave={async (data: any) => { await api.createSplit(data); setShowSplit(false); load(); }} onClose={() => setShowSplit(false)} />}
     </div>
   );
 }
@@ -152,6 +157,61 @@ function TransactionForm({ theme, accounts, categories, labels, initial, onSave,
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm" style={{ background: theme.surfaceHover, color: theme.textMuted }}>Cancel</button>
           <button type="submit" className="px-4 py-2 rounded-lg text-sm font-semibold" style={{ background: theme.primary, color: theme.bg }}>Save</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function SplitForm({ theme, accounts, categories, onSave, onClose }: any) {
+  const [accountId, setAccountId] = useState(accounts[0]?.id || '');
+  const [type, setType] = useState('Expenses');
+  const [note, setNote] = useState('');
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [splits, setSplits] = useState([{ categoryId: categories[0]?.id || '', amount: '' }]);
+  const inp = { background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14, width: '100%' };
+
+  const addSplit = () => setSplits([...splits, { categoryId: categories[0]?.id || '', amount: '' }]);
+  const updateSplit = (i: number, k: string, v: string) => setSplits(splits.map((s, j) => j === i ? { ...s, [k]: v } : s));
+  const removeSplit = (i: number) => setSplits(splits.filter((_, j) => j !== i));
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const valid = splits.filter(s => s.categoryId && parseFloat(s.amount) > 0);
+    if (!valid.length) return;
+    onSave({ accountId, date, note, type, splits: valid.map(s => ({ categoryId: s.categoryId, amount: parseFloat(s.amount) })) });
+  };
+
+  return (
+    <div className="fixed inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={onClose}>
+      <form onClick={(e) => e.stopPropagation()} onSubmit={submit} className="rounded-xl p-6 w-full max-w-lg space-y-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+        <h3 className="text-lg font-bold">Split Transaction</h3>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="space-y-1"><span className="text-xs" style={{ color: theme.textMuted }}>Account</span>
+            <select value={accountId} onChange={(e) => setAccountId(e.target.value)} style={inp}>{accounts.map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+          <label className="space-y-1"><span className="text-xs" style={{ color: theme.textMuted }}>Type</span>
+            <select value={type} onChange={(e) => setType(e.target.value)} style={inp}><option value="Expenses">Expenses</option><option value="Income">Income</option></select></label>
+          <label className="space-y-1"><span className="text-xs" style={{ color: theme.textMuted }}>Note</span>
+            <input type="text" value={note} onChange={(e) => setNote(e.target.value)} style={inp} /></label>
+          <label className="space-y-1"><span className="text-xs" style={{ color: theme.textMuted }}>Date</span>
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={inp} required /></label>
+        </div>
+        <div className="space-y-2">
+          <p className="text-xs font-semibold" style={{ color: theme.textMuted }}>Splits</p>
+          {splits.map((s, i) => (
+            <div key={i} className="flex gap-2">
+              <select value={s.categoryId} onChange={(e) => updateSplit(i, 'categoryId', e.target.value)} style={{ ...inp, flex: 2 }}>
+                {categories.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+              <input type="number" step="any" value={s.amount} onChange={(e) => updateSplit(i, 'amount', e.target.value)} placeholder="Amount" style={{ ...inp, flex: 1 }} />
+              {splits.length > 1 && <button type="button" onClick={() => removeSplit(i)} style={{ color: theme.textFaint }}>✕</button>}
+            </div>
+          ))}
+          <button type="button" onClick={addSplit} className="text-xs" style={{ color: theme.primary }}>+ Add split</button>
+        </div>
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm" style={{ background: theme.surfaceHover, color: theme.textMuted }}>Cancel</button>
+          <button type="submit" className="px-4 py-2 rounded-lg text-sm font-semibold" style={{ background: theme.primary, color: theme.bg }}>Save Split</button>
         </div>
       </form>
     </div>
