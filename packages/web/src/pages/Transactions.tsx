@@ -3,7 +3,7 @@ import { api } from '../lib/api';
 import { formatDate, toInputDate } from '../lib/utils';
 import { useTheme } from '../lib/theme';
 import { useCurrency } from '../lib/currency';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Paperclip, Image } from 'lucide-react';
 
 export default function Transactions() {
   const { theme } = useTheme();
@@ -128,7 +128,22 @@ export default function Transactions() {
                 <td className="p-3 max-w-xs truncate" style={{ color: theme.textMuted }}>{t.note}</td>
                 <td className="p-3">{t.labels?.map((tl: any) => { const lc = theme.accent[tl.label?.color % theme.accent.length] || theme.textFaint; return <span key={tl.labelId} className="text-xs px-2 py-0.5 rounded mr-1" style={{ background: `${lc}30`, color: lc }}>{tl.label?.name}</span>; })}</td>
                 <td className="p-3 text-right font-semibold" style={{ color: t.amount >= 0 ? theme.positive : theme.negative }}>{fmt(t.amount)}</td>
-                <td className="p-3"><button onClick={(e) => { e.stopPropagation(); handleDelete(t.id); }} style={{ color: theme.negative }} className="text-xs"><Trash2 size={14} /></button></td>
+                <td className="p-3 flex gap-1">
+                  {t.receiptPath && <a href={t.receiptPath} target="_blank" onClick={e => e.stopPropagation()} style={{ color: theme.primary }}><Image size={14} /></a>}
+                  <label onClick={e => e.stopPropagation()} className="cursor-pointer" style={{ color: theme.textFaint }}>
+                    <Paperclip size={14} />
+                    <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                      const file = e.target.files?.[0]; if (!file) return;
+                      const fd = new FormData(); fd.append('receipt', file);
+                      const headers: Record<string, string> = {};
+                      const token = localStorage.getItem('dompet-auth-token');
+                      if (token) headers['Authorization'] = `Bearer ${token}`;
+                      await fetch(`/api/transactions/${t.id}/receipt`, { method: 'POST', headers, body: fd });
+                      load();
+                    }} />
+                  </label>
+                  <button onClick={(e) => { e.stopPropagation(); handleDelete(t.id); }} style={{ color: theme.negative }} className="text-xs"><Trash2 size={14} /></button>
+                </td>
               </tr>
             ))}
           </tbody>

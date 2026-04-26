@@ -66,6 +66,7 @@ model Transaction {
   transfer         Boolean   @default(false)
   payee            String    @default("")
   warrantyInMonths Int       @default(0) @map("warranty_in_months")
+  receiptPath      String?   @map("receipt_path")
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
   deletedAt        DateTime? @map("deleted_at")
