@@ -13,6 +13,9 @@ Self-hosted personal finance manager with web dashboard, TUI client, and mobile 
 - **Recurring transactions** — monthly/weekly/yearly, auto-process via cron, pause/resume
 - **Transfers** — atomic account-to-account transfers, excluded from income/expense reports
 - **Balance reconciliation** — expected vs actual balance wizard with adjustment transactions
+- **Savings goals** — target amount, deadline, progress tracking, contribute button
+- **Payee tracking** — spending per payee with transaction drill-down
+- **CSV import** — upload CSV, map columns, auto-create accounts/categories
 - **10 themes** — Rosé Pine, Nord, Catppuccin, Tokyo Night, Gruvbox, Dracula, Kanagawa, Everforest, Rosé Pine Dawn (light), Catppuccin Latte (light)
 - **Configurable cycle start day** — set your payday as the budget/dashboard cycle start
 - **Currency setting** — IDR, USD, EUR, GBP, JPY, SGD, MYR
