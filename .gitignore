@@ -9,3 +9,4 @@ dist
 *.db-wal
 packages/tui/target
 packages/server/settings.json
+SESSION_NOTES.md
