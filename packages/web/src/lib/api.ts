@@ -1,4 +1,4 @@
-const BASE = '/api';
+const BASE = localStorage.getItem('dompet-api-url') ? `${localStorage.getItem('dompet-api-url')}/api` : '/api';
 const TOKEN = localStorage.getItem('dompet-auth-token') || '';
 
 async function request<T>(path: string, opts?: RequestInit): Promise<T> {

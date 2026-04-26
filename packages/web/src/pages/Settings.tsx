@@ -9,6 +9,8 @@ export default function Settings() {
   const [cycleDay, setCycleDay] = useState(1);
   const [currency, setCurrency] = useState('IDR');
   const [locale, setLocale] = useState('id-ID');
+  const [apiUrl, setApiUrl] = useState(localStorage.getItem('dompet-api-url') || '');
+  const [authToken, setAuthToken] = useState(localStorage.getItem('dompet-auth-token') || '');
   const [widgets, setWidgets] = useState<string[]>(['summary', 'accounts', 'expenses', 'cashflow', 'networth', 'recent']);
   const allWidgets = [
     { id: 'summary', label: 'Income/Expenses/Net' },
@@ -43,6 +45,29 @@ export default function Settings() {
   return (
     <div className="space-y-6">
       <h2 className="text-2xl font-bold">Settings</h2>
+
+      <div className="space-y-3">
+        <h3 className="font-semibold" style={{ color: theme.textMuted }}>Connection</h3>
+        <div className="rounded-xl p-4 space-y-3" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+          <div>
+            <label className="text-xs block mb-1" style={{ color: theme.textFaint }}>API URL (leave empty for same-origin)</label>
+            <input type="text" value={apiUrl} onChange={e => setApiUrl(e.target.value)} placeholder="http://localhost:3000"
+              style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14, width: '100%' }} />
+          </div>
+          <div>
+            <label className="text-xs block mb-1" style={{ color: theme.textFaint }}>Auth Token (leave empty if auth is disabled)</label>
+            <input type="password" value={authToken} onChange={e => setAuthToken(e.target.value)} placeholder="your-secret-token"
+              style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14, width: '100%' }} />
+          </div>
+          <button onClick={() => {
+            if (apiUrl) localStorage.setItem('dompet-api-url', apiUrl); else localStorage.removeItem('dompet-api-url');
+            if (authToken) localStorage.setItem('dompet-auth-token', authToken); else localStorage.removeItem('dompet-auth-token');
+            location.reload();
+          }} className="px-4 py-2 rounded-lg text-sm font-semibold" style={{ background: theme.primary, color: theme.bg }}>
+            Save & Reconnect
+          </button>
+        </div>
+      </div>
 
       <div className="space-y-3">
         <h3 className="font-semibold" style={{ color: theme.textMuted }}>Theme</h3>
