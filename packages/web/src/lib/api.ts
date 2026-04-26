@@ -110,4 +110,8 @@ export const api = {
   updateGoal: (id: string, data: any) => request<any>(`/goals/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   contributeGoal: (id: string, amount: number) => request<any>(`/goals/${id}/contribute`, { method: 'POST', body: JSON.stringify({ amount }) }),
   deleteGoal: (id: string) => request<any>(`/goals/${id}`, { method: 'DELETE' }),
+
+  // Payees
+  getPayees: () => request<any[]>('/payees'),
+  getPayeeTransactions: (name: string) => request<any[]>(`/payees/${encodeURIComponent(name)}/transactions`),
 };

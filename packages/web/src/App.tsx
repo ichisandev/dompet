@@ -8,12 +8,13 @@ import Reconcile from './pages/Reconcile';
 import Budgets from './pages/Budgets';
 import Recurring from './pages/Recurring';
 import Goals from './pages/Goals';
+import Payees from './pages/Payees';
 import Categories from './pages/Categories';
 import Labels from './pages/Labels';
 import Settings from './pages/Settings';
 import type { ThemeName } from '@dompet/shared';
 import { themes } from '@dompet/shared';
-import { LayoutDashboard, ArrowLeftRight, Wallet, Scale, PiggyBank, Settings as SettingsIcon, Repeat, Tag, Bookmark, Target } from 'lucide-react';
+import { LayoutDashboard, ArrowLeftRight, Wallet, Scale, PiggyBank, Settings as SettingsIcon, Repeat, Tag, Bookmark, Target, Users } from 'lucide-react';
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -21,6 +22,7 @@ const navItems = [
   { to: '/accounts', label: 'Accounts', icon: Wallet },
   { to: '/categories', label: 'Categories', icon: Tag },
   { to: '/labels', label: 'Labels', icon: Bookmark },
+  { to: '/payees', label: 'Payees', icon: Users },
   { to: '/budgets', label: 'Budgets', icon: PiggyBank },
   { to: '/recurring', label: 'Recurring', icon: Repeat },
   { to: '/goals', label: 'Goals', icon: Target },
@@ -59,6 +61,7 @@ function Shell() {
           <Route path="/accounts" element={<Accounts />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/labels" element={<Labels />} />
+          <Route path="/payees" element={<Payees />} />
           <Route path="/budgets" element={<Budgets />} />
           <Route path="/recurring" element={<Recurring />} />
           <Route path="/goals" element={<Goals />} />
