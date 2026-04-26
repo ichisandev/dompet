@@ -13,12 +13,15 @@ import { settingsRouter } from './routes/settings';
 import { budgetRouter } from './routes/budgets';
 import { recurringRouter } from './routes/recurring';
 import { transferRouter } from './routes/transfers';
+import { authMiddleware } from './middleware/auth';
+import { errorHandler } from './middleware/error';
 
 dotenv.config();
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(authMiddleware);
 
 app.get('/health', (_req, res) => { res.json({ status: 'ok' }); });
 
@@ -32,6 +35,8 @@ app.use('/api/settings', settingsRouter);
 app.use('/api/budgets', budgetRouter);
 app.use('/api/recurring', recurringRouter);
 app.use('/api/transfers', transferRouter);
+
+app.use(errorHandler);
 
 // Serve web app in production
 const webDist = resolve(__dirname, '../../web/dist');
