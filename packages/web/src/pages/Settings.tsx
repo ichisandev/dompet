@@ -7,14 +7,22 @@ import { api } from '../lib/api';
 export default function Settings() {
   const { theme, setTheme } = useTheme();
   const [cycleDay, setCycleDay] = useState(1);
+  const [currency, setCurrency] = useState('IDR');
+  const [locale, setLocale] = useState('id-ID');
 
   useEffect(() => {
     api.getCycleStartDay().then((r) => setCycleDay(r.cycleStartDay)).catch(() => {});
+    api.getCurrency().then((r) => { setCurrency(r.currency); setLocale(r.locale); }).catch(() => {});
   }, []);
 
   const saveCycleDay = async (day: number) => {
     setCycleDay(day);
     await api.setCycleStartDay(day);
+  };
+
+  const saveCurrency = async (c: string, l: string) => {
+    setCurrency(c); setLocale(l);
+    await api.setCurrency({ currency: c, locale: l });
   };
 
   return (
@@ -68,6 +76,22 @@ export default function Settings() {
             {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
               <option key={d} value={d}>{d}{d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'} of each month</option>
             ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="font-semibold" style={{ color: theme.textMuted }}>Currency Format</h3>
+        <div className="rounded-xl p-4 flex gap-3" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+          <select value={`${currency}|${locale}`} onChange={(e) => { const [c, l] = e.target.value.split('|'); saveCurrency(c, l); }}
+            style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14 }}>
+            <option value="IDR|id-ID">IDR — Rp (Indonesian Rupiah)</option>
+            <option value="USD|en-US">USD — $ (US Dollar)</option>
+            <option value="EUR|de-DE">EUR — € (Euro)</option>
+            <option value="GBP|en-GB">GBP — £ (British Pound)</option>
+            <option value="JPY|ja-JP">JPY — ¥ (Japanese Yen)</option>
+            <option value="SGD|en-SG">SGD — S$ (Singapore Dollar)</option>
+            <option value="MYR|ms-MY">MYR — RM (Malaysian Ringgit)</option>
           </select>
         </div>
       </div>

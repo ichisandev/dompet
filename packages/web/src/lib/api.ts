@@ -72,6 +72,8 @@ export const api = {
   setTheme: (theme: string) => request<any>('/settings/theme', { method: 'PUT', body: JSON.stringify({ theme }) }),
   getCycleStartDay: () => request<{ cycleStartDay: number }>('/settings/cycle-start-day'),
   setCycleStartDay: (cycleStartDay: number) => request<{ cycleStartDay: number }>('/settings/cycle-start-day', { method: 'PUT', body: JSON.stringify({ cycleStartDay }) }),
+  getCurrency: () => request<{ currency: string; locale: string }>('/settings/currency'),
+  setCurrency: (data: { currency: string; locale: string }) => request<any>('/settings/currency', { method: 'PUT', body: JSON.stringify(data) }),
 
   // Recurring
   getRecurring: () => request<any[]>('/recurring'),

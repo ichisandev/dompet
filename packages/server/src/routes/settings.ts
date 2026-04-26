@@ -11,13 +11,15 @@ const SETTINGS_PATH = resolve(__dirname, '../../settings.json');
 interface Settings {
   theme: ThemeName;
   cycleStartDay: number;
+  currency: string;
+  locale: string;
 }
 
 function load(): Settings {
   try {
-    return JSON.parse(readFileSync(SETTINGS_PATH, 'utf-8'));
+    return { currency: 'IDR', locale: 'id-ID', ...JSON.parse(readFileSync(SETTINGS_PATH, 'utf-8')) };
   } catch {
-    return { theme: DEFAULT_THEME, cycleStartDay: 1 };
+    return { theme: DEFAULT_THEME, cycleStartDay: 1, currency: 'IDR', locale: 'id-ID' };
   }
 }
 
@@ -56,6 +58,18 @@ settingsRouter.put('/cycle-start-day', (req, res) => {
 });
 
 export function getCycleStartDay() { return settings.cycleStartDay; }
+
+settingsRouter.get('/currency', (_req, res) => {
+  res.json({ currency: settings.currency, locale: settings.locale });
+});
+
+settingsRouter.put('/currency', (req, res) => {
+  const { currency, locale } = req.body;
+  if (currency) settings.currency = currency;
+  if (locale) settings.locale = locale;
+  save(settings);
+  res.json({ currency: settings.currency, locale: settings.locale });
+});
 
 import { getGoldPrice } from '../services/goldPrice';
 
