@@ -2,10 +2,8 @@ import { PrismaClient } from '@prisma/client';
 import { parse } from 'csv-parse/sync';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import { themes, DEFAULT_THEME } from '@dompet/shared';
 
 const prisma = new PrismaClient();
-const palette = themes[DEFAULT_THEME].accent;
 
 async function seed() {
   const csvPath = process.argv[2] || resolve(process.env.HOME || '~', 'Downloads/old_finance_data.csv');
@@ -34,7 +32,7 @@ async function seed() {
 
   let colorIdx = 0;
   for (const [name, data] of uniqueAccounts) {
-    const a = await prisma.account.create({ data: { name, currency: data.currency, color: palette[colorIdx++ % palette.length] } });
+    const a = await prisma.account.create({ data: { name, currency: data.currency, color: colorIdx++ % 10 } });
     accountMap.set(name, a.id);
   }
   console.log(`Inserted ${uniqueAccounts.size} accounts`);
@@ -47,13 +45,13 @@ async function seed() {
 
   colorIdx = 0;
   for (const name of uniqueLabels) {
-    const l = await prisma.label.create({ data: { name, color: palette[colorIdx++ % palette.length] } });
+    const l = await prisma.label.create({ data: { name, color: colorIdx++ % 10 } });
     labelMap.set(name, l.id);
   }
   console.log(`Inserted ${uniqueLabels.size} labels`);
 
   let count = 0;
-  const BATCH = 500;
+  const BATCH = 100;
   for (let i = 0; i < records.length; i += BATCH) {
     const batch = records.slice(i, i + BATCH);
     await prisma.$transaction(async (tx) => {
@@ -72,7 +70,7 @@ async function seed() {
         }
         count++;
       }
-    });
+    }, { timeout: 30000 });
     console.log(`  ...${Math.min(i + BATCH, records.length)}/${records.length} transactions`);
   }
   console.log(`Done. Inserted ${count} transactions.`);

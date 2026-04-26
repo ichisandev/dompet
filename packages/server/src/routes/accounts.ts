@@ -5,18 +5,28 @@ import { createAccountSchema } from '@dompet/shared';
 export const accountsRouter = Router();
 
 accountsRouter.get('/', async (_req, res) => {
-  const accounts = await prisma.account.findMany({ orderBy: { name: 'asc' } });
+  const accounts = await prisma.account.findMany({ where: { deletedAt: null }, orderBy: { name: 'asc' } });
   res.json(accounts);
 });
 
 accountsRouter.post('/', async (req, res) => {
-  const data = createAccountSchema.parse(req.body);
-  const account = await prisma.account.create({ data });
-  res.status(201).json(account);
+  try {
+    const data = createAccountSchema.parse(req.body);
+    const account = await prisma.account.create({ data });
+    res.status(201).json(account);
+  } catch (e: any) {
+    if (e.code === 'P2002') return res.status(409).json({ error: 'Account name already exists' });
+    throw e;
+  }
 });
 
 accountsRouter.put('/:id', async (req, res) => {
   const data = createAccountSchema.partial().parse(req.body);
   const account = await prisma.account.update({ where: { id: req.params.id }, data });
+  res.json(account);
+});
+
+accountsRouter.delete('/:id', async (req, res) => {
+  const account = await prisma.account.update({ where: { id: req.params.id }, data: { deletedAt: new Date() } });
   res.json(account);
 });

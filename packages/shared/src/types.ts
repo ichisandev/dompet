@@ -4,6 +4,10 @@ export interface Account {
   id: string;
   name: string;
   currency: string;
+  color: number;
+  hidden: boolean;
+  assetType: 'cash' | 'gold';
+  initialBalance: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -19,6 +23,7 @@ export interface Category {
 export interface Label {
   id: string;
   name: string;
+  color: number;
   createdAt: Date;
 }
 

@@ -17,7 +17,7 @@ export default function AddScreen() {
   useEffect(() => {
     (async () => {
       const db = await getDb();
-      setAccounts(await db.getAllAsync('SELECT * FROM accounts ORDER BY name'));
+      setAccounts(await db.getAllAsync('SELECT * FROM accounts WHERE deleted_at IS NULL ORDER BY name'));
       setCategories(await db.getAllAsync('SELECT * FROM categories ORDER BY name'));
     })();
   }, []);

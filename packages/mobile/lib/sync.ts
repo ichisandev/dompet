@@ -10,7 +10,10 @@ export async function syncDown() {
     if (!res.ok) return;
     const accounts: any[] = await res.json();
     for (const a of accounts) {
-      await db.runAsync('INSERT OR REPLACE INTO accounts (id, name, currency) VALUES (?, ?, ?)', a.id, a.name, a.currency);
+      await db.runAsync(
+        'INSERT OR REPLACE INTO accounts (id, name, currency, color, hidden, asset_type, initial_balance, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        a.id, a.name, a.currency, a.color ?? 0, a.hidden ? 1 : 0, a.assetType || 'cash', a.initialBalance || 0, a.deletedAt || null
+      );
     }
 
     const catRes = await fetch(`${API_URL}/categories`);
@@ -22,7 +25,7 @@ export async function syncDown() {
     const labRes = await fetch(`${API_URL}/labels`);
     const labels: any[] = await labRes.json();
     for (const l of labels) {
-      await db.runAsync('INSERT OR REPLACE INTO labels (id, name) VALUES (?, ?)', l.id, l.name);
+      await db.runAsync('INSERT OR REPLACE INTO labels (id, name, color) VALUES (?, ?, ?)', l.id, l.name, l.color ?? 0);
     }
 
     let page = 1;

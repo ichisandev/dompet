@@ -1,17 +1,29 @@
 import { useTheme } from '../lib/theme';
 import { themes } from '@dompet/shared';
 import type { ThemeName } from '@dompet/shared';
+import { useEffect, useState } from 'react';
+import { api } from '../lib/api';
 
 export default function Settings() {
   const { theme, setTheme } = useTheme();
+  const [cycleDay, setCycleDay] = useState(1);
+
+  useEffect(() => {
+    api.getCycleStartDay().then((r) => setCycleDay(r.cycleStartDay)).catch(() => {});
+  }, []);
+
+  const saveCycleDay = async (day: number) => {
+    setCycleDay(day);
+    await api.setCycleStartDay(day);
+  };
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="space-y-6">
       <h2 className="text-2xl font-bold">Settings</h2>
 
       <div className="space-y-3">
         <h3 className="font-semibold" style={{ color: theme.textMuted }}>Theme</h3>
-        <div className="flex gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {(Object.keys(themes) as ThemeName[]).map((name) => {
             const t = themes[name];
             const active = theme.name === name;
@@ -19,7 +31,7 @@ export default function Settings() {
               <button
                 key={name}
                 onClick={() => setTheme(name)}
-                className="rounded-xl p-4 w-48 text-left transition-all"
+                className="rounded-xl p-4 text-left transition-all"
                 style={{
                   background: t.surface,
                   border: `2px solid ${active ? t.primary : t.border}`,
@@ -39,6 +51,24 @@ export default function Settings() {
               </button>
             );
           })}
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="font-semibold" style={{ color: theme.textMuted }}>Budget Cycle Start Day</h3>
+        <div className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+          <p className="text-sm mb-3" style={{ color: theme.textFaint }}>
+            Day of the month when your budget and dashboard cycle begins (e.g. your payday).
+          </p>
+          <select
+            value={cycleDay}
+            onChange={(e) => saveCycleDay(parseInt(e.target.value))}
+            style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14 }}
+          >
+            {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
+              <option key={d} value={d}>{d}{d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'} of each month</option>
+            ))}
+          </select>
         </div>
       </div>
 

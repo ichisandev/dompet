@@ -19,7 +19,7 @@ export default function TransactionsScreen() {
        FROM transactions t
        LEFT JOIN accounts a ON t.account_id = a.id
        LEFT JOIN categories c ON t.category_id = c.id
-       WHERE t.deleted_at IS NULL
+       WHERE t.deleted_at IS NULL AND a.deleted_at IS NULL
        ORDER BY t.date DESC LIMIT 100`
     );
     setTransactions(rows);

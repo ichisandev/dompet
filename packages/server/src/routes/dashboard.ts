@@ -1,18 +1,28 @@
 import { Router } from 'express';
 import { prisma } from '../db';
 import { dashboardQuerySchema } from '@dompet/shared';
+import { getGoldPrice } from '../services/goldPrice';
 
 export const dashboardRouter = Router();
 
+const hiddenFilter = { account: { hidden: false } };
+
 dashboardRouter.get('/balances', async (_req, res) => {
-  const accounts = await prisma.account.findMany();
+  const accounts = await prisma.account.findMany({ where: { deletedAt: null } });
+  const goldPrice = await getGoldPrice();
   const balances = await Promise.all(
     accounts.map(async (a) => {
       const result = await prisma.transaction.aggregate({
         where: { accountId: a.id, deletedAt: null },
         _sum: { amount: true },
       });
-      return { ...a, balance: result._sum.amount || 0 };
+      const rawBalance = a.initialBalance + (result._sum.amount || 0);
+      const isGold = a.assetType === 'gold';
+      return {
+        ...a,
+        balance: isGold ? rawBalance * goldPrice.buyback : rawBalance,
+        ...(isGold && { grams: rawBalance, goldPrice: goldPrice.buyback }),
+      };
     })
   );
   res.json(balances);
@@ -20,7 +30,7 @@ dashboardRouter.get('/balances', async (_req, res) => {
 
 dashboardRouter.get('/expense-structure', async (req, res) => {
   const { startDate, endDate } = dashboardQuerySchema.parse(req.query);
-  const where: any = { deletedAt: null, type: 'Expenses' };
+  const where: any = { deletedAt: null, type: 'Expenses', ...hiddenFilter };
   if (startDate || endDate) {
     where.date = {};
     if (startDate) where.date.gte = new Date(startDate);
@@ -39,7 +49,7 @@ dashboardRouter.get('/expense-structure', async (req, res) => {
 
 dashboardRouter.get('/cashflow', async (req, res) => {
   const { startDate, endDate, granularity } = dashboardQuerySchema.parse(req.query);
-  const where: any = { deletedAt: null };
+  const where: any = { deletedAt: null, ...hiddenFilter };
   if (startDate || endDate) {
     where.date = {};
     if (startDate) where.date.gte = new Date(startDate);
@@ -71,7 +81,7 @@ dashboardRouter.get('/cashflow', async (req, res) => {
 dashboardRouter.get('/recent', async (req, res) => {
   const limit = Math.min(parseInt(req.query.limit as string) || 10, 50);
   const transactions = await prisma.transaction.findMany({
-    where: { deletedAt: null },
+    where: { deletedAt: null, ...hiddenFilter },
     include: { account: true, category: true, labels: { include: { label: true } } },
     orderBy: { date: 'desc' },
     take: limit,
@@ -81,7 +91,7 @@ dashboardRouter.get('/recent', async (req, res) => {
 
 dashboardRouter.get('/summary', async (req, res) => {
   const { startDate, endDate } = dashboardQuerySchema.parse(req.query);
-  const where: any = { deletedAt: null };
+  const where: any = { deletedAt: null, ...hiddenFilter };
   if (startDate || endDate) {
     where.date = {};
     if (startDate) where.date.gte = new Date(startDate);

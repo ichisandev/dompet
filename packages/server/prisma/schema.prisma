@@ -8,15 +8,20 @@ datasource db {
 }
 
 model Account {
-  id        String   @id @default(uuid())
-  name      String   @unique
-  currency  String   @default("IDR")
-  color     String   @default("")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id             String   @id @default(uuid())
+  name           String   @unique
+  currency       String   @default("IDR")
+  color          Int      @default(0)
+  hidden         Boolean  @default(false)
+  assetType      String   @default("cash") @map("asset_type")
+  initialBalance Float    @default(0) @map("initial_balance")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
 
   transactions    Transaction[]
   reconciliations Reconciliation[]
+  recurringTransactions RecurringTransaction[]
 
   @@map("accounts")
 }
@@ -29,6 +34,8 @@ model Category {
   createdAt  DateTime @default(now()) @map("created_at")
 
   transactions Transaction[]
+  budgets      BudgetCategory[]
+  recurringTransactions RecurringTransaction[]
 
   @@map("categories")
 }
@@ -36,7 +43,7 @@ model Category {
 model Label {
   id        String   @id @default(uuid())
   name      String   @unique
-  color     String   @default("")
+  color     Int      @default(0)
   createdAt DateTime @default(now()) @map("created_at")
 
   transactions TransactionLabel[]
@@ -89,4 +96,50 @@ model Reconciliation {
   account Account @relation(fields: [accountId], references: [id])
 
   @@map("reconciliations")
+}
+
+model Budget {
+  id        String   @id @default(uuid())
+  name      String
+  amount    Float
+  threshold Int      @default(80)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  categories BudgetCategory[]
+
+  @@map("budgets")
+}
+
+model BudgetCategory {
+  budgetId   String @map("budget_id")
+  categoryId String @map("category_id")
+
+  budget   Budget   @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id])
+
+  @@id([budgetId, categoryId])
+  @@map("budget_categories")
+}
+
+model RecurringTransaction {
+  id          String   @id @default(uuid())
+  accountId   String   @map("account_id")
+  categoryId  String   @map("category_id")
+  amount      Float
+  type        String
+  paymentType String   @default("CASH") @map("payment_type")
+  note        String   @default("")
+  payee       String   @default("")
+  frequency   String   @default("monthly")
+  dayOfMonth  Int      @default(1) @map("day_of_month")
+  dayOfWeek   Int      @default(1) @map("day_of_week")
+  nextDue     DateTime @map("next_due")
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  account  Account  @relation(fields: [accountId], references: [id])
+  category Category @relation(fields: [categoryId], references: [id])
+
+  @@map("recurring_transactions")
 }

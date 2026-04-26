@@ -47,7 +47,32 @@ transactionsRouter.post('/', async (req, res) => {
     },
     include: { account: true, category: true, labels: { include: { label: true } } },
   });
-  res.status(201).json(transaction);
+
+  // Check budget alerts
+  const budgetAlerts: any[] = [];
+  if (data.type === 'Expenses') {
+    const linked = await prisma.budgetCategory.findMany({
+      where: { categoryId: data.categoryId },
+      include: { budget: { include: { categories: true } } },
+    });
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+    for (const { budget } of linked) {
+      const catIds = budget.categories.map((c) => c.categoryId);
+      const agg = await prisma.transaction.aggregate({
+        where: { categoryId: { in: catIds }, type: 'Expenses', deletedAt: null, date: { gte: start, lte: end } },
+        _sum: { amount: true },
+      });
+      const spent = Math.abs(agg._sum.amount || 0);
+      const percent = Math.round((spent / budget.amount) * 100);
+      if (percent >= budget.threshold) {
+        budgetAlerts.push({ name: budget.name, spent, limit: budget.amount, percent });
+      }
+    }
+  }
+
+  res.status(201).json({ ...transaction, budgetAlerts: budgetAlerts.length ? budgetAlerts : null });
 });
 
 transactionsRouter.put('/:id', async (req, res) => {

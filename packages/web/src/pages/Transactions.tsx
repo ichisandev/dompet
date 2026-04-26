@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api';
 import { formatRupiah, formatDate, toInputDate } from '../lib/utils';
 import { useTheme } from '../lib/theme';
+import { Trash2 } from 'lucide-react';
 
 export default function Transactions() {
   const { theme } = useTheme();
@@ -30,7 +31,13 @@ export default function Transactions() {
 
   const handleSave = async (form: any) => {
     if (editing?.id) await api.updateTransaction(editing.id, form);
-    else await api.createTransaction(form);
+    else {
+      const result = await api.createTransaction(form);
+      if (result.budgetAlerts) {
+        const msg = result.budgetAlerts.map((a: any) => `${a.name}: ${a.percent}% (${formatRupiah(a.spent)} / ${formatRupiah(a.limit)})`).join('\n');
+        alert(`⚠️ Budget Alert\n${msg}`);
+      }
+    }
     setShowForm(false); setEditing(null); load();
   };
 
@@ -78,12 +85,12 @@ export default function Transactions() {
             {data.data.map((t) => (
               <tr key={t.id} className="cursor-pointer" onClick={() => { setEditing(t); setShowForm(true); }} style={{ borderBottom: `1px solid ${theme.border}` }} onMouseEnter={(e) => (e.currentTarget.style.background = theme.surfaceHover)} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}>
                 <td className="p-3" style={{ color: theme.textMuted }}>{formatDate(t.date)}</td>
-                <td className="p-3" style={{ color: t.account?.color || theme.text }}>{t.account?.name}</td>
+                <td className="p-3" style={{ color: theme.accent[t.account?.color % theme.accent.length] || theme.text }}>{t.account?.name}</td>
                 <td className="p-3">{t.category?.name}</td>
                 <td className="p-3 max-w-xs truncate" style={{ color: theme.textMuted }}>{t.note}</td>
-                <td className="p-3">{t.labels?.map((tl: any) => <span key={tl.labelId} className="text-xs px-2 py-0.5 rounded mr-1" style={{ background: `${tl.label?.color || theme.textFaint}30`, color: tl.label?.color || theme.textMuted }}>{tl.label?.name}</span>)}</td>
+                <td className="p-3">{t.labels?.map((tl: any) => { const lc = theme.accent[tl.label?.color % theme.accent.length] || theme.textFaint; return <span key={tl.labelId} className="text-xs px-2 py-0.5 rounded mr-1" style={{ background: `${lc}30`, color: lc }}>{tl.label?.name}</span>; })}</td>
                 <td className="p-3 text-right font-semibold" style={{ color: t.amount >= 0 ? theme.positive : theme.negative }}>{formatRupiah(t.amount)}</td>
-                <td className="p-3"><button onClick={(e) => { e.stopPropagation(); handleDelete(t.id); }} style={{ color: theme.negative }} className="text-xs">✕</button></td>
+                <td className="p-3"><button onClick={(e) => { e.stopPropagation(); handleDelete(t.id); }} style={{ color: theme.negative }} className="text-xs"><Trash2 size={14} /></button></td>
               </tr>
             ))}
           </tbody>

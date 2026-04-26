@@ -2,18 +2,27 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { formatRupiah, formatDate } from '../lib/utils';
 import { useTheme } from '../lib/theme';
+import { Eye, EyeOff } from 'lucide-react';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 type Granularity = 'weekly' | 'monthly';
 type Period = 'month' | 'quarter' | 'year' | 'all';
 
-function getPeriodDates(period: Period) {
+function getPeriodDates(period: Period, cycleDay = 1) {
   const now = new Date();
   const end = now.toISOString().slice(0, 10);
   if (period === 'all') return {};
+  if (period === 'month') {
+    let start: Date;
+    if (now.getDate() >= cycleDay) {
+      start = new Date(now.getFullYear(), now.getMonth(), cycleDay);
+    } else {
+      start = new Date(now.getFullYear(), now.getMonth() - 1, cycleDay);
+    }
+    return { startDate: start.toISOString().slice(0, 10), endDate: end };
+  }
   const start = new Date(now);
-  if (period === 'month') start.setMonth(start.getMonth() - 1);
-  else if (period === 'quarter') start.setMonth(start.getMonth() - 3);
+  if (period === 'quarter') start.setMonth(start.getMonth() - 3);
   else start.setFullYear(start.getFullYear() - 1);
   return { startDate: start.toISOString().slice(0, 10), endDate: end };
 }
@@ -27,20 +36,32 @@ export default function Dashboard() {
   const [summary, setSummary] = useState({ income: 0, expenses: 0, net: 0 });
   const [granularity, setGranularity] = useState<Granularity>('monthly');
   const [period, setPeriod] = useState<Period>('year');
+  const [cycleDay, setCycleDay] = useState(1);
 
   useEffect(() => {
     api.getBalances().then(setBalances);
     api.getRecent(10).then(setRecent);
+    api.getCycleStartDay().then((r) => setCycleDay(r.cycleStartDay)).catch(() => {});
   }, []);
 
   useEffect(() => {
-    const params = { ...getPeriodDates(period), granularity };
+    const params = { ...getPeriodDates(period, cycleDay), granularity };
     api.getExpenseStructure(params as any).then(setExpenses);
     api.getCashflow(params as any).then(setCashflow);
     api.getSummary(params as any).then(setSummary);
-  }, [period, granularity]);
+  }, [period, granularity, cycleDay]);
 
-  const totalBalance = balances.reduce((s, a) => s + a.balance, 0);
+  const totalBalance = balances.filter((a) => !a.hidden).reduce((s, a) => s + a.balance, 0);
+
+  const toggleHidden = async (a: any) => {
+    await api.updateAccount(a.id, { hidden: !a.hidden });
+    api.getBalances().then(setBalances);
+    const params = { ...getPeriodDates(period, cycleDay), granularity };
+    api.getExpenseStructure(params as any).then(setExpenses);
+    api.getCashflow(params as any).then(setCashflow);
+    api.getSummary(params as any).then(setSummary);
+    api.getRecent(10).then(setRecent);
+  };
 
   return (
     <div className="space-y-6">
@@ -60,12 +81,22 @@ export default function Dashboard() {
           <p className="text-sm" style={{ color: theme.textMuted }}>Total Balance</p>
           <p className="text-3xl font-bold" style={{ color: totalBalance >= 0 ? theme.positive : theme.negative }}>{formatRupiah(totalBalance)}</p>
         </div>
-        {balances.map((a) => (
-          <div key={a.id} className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}`, borderLeft: `4px solid ${a.color || theme.primary}` }}>
-            <p className="text-xs truncate" style={{ color: a.color || theme.textMuted }}>{a.name}</p>
-            <p className="text-lg font-semibold" style={{ color: a.balance >= 0 ? theme.positive : theme.negative }}>{formatRupiah(a.balance)}</p>
-          </div>
-        ))}
+        {balances.map((a) => {
+          const c = theme.accent[a.color % theme.accent.length];
+          return (
+            <div key={a.id} className="rounded-xl p-4 flex items-center" style={{ background: c, opacity: a.hidden ? 0.4 : 1 }}>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-medium truncate" style={{ color: 'rgba(255,255,255,0.8)' }}>{a.name}</p>
+                <p className="text-lg font-semibold" style={{ color: '#fff' }}>{a.hidden ? '••••••' : formatRupiah(a.balance)}</p>
+                {!a.hidden && a.grams != null && <p className="text-xs" style={{ color: 'rgba(255,255,255,0.6)' }}>{a.grams}g</p>}
+              </div>
+              <button onClick={() => toggleHidden(a)} className="ml-2"
+                style={{ color: 'rgba(255,255,255,0.6)' }} title={a.hidden ? 'Show' : 'Hide'}>
+                {a.hidden ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+          );
+        })}
       </div>
 
       <div className="grid grid-cols-3 gap-3">
@@ -126,7 +157,7 @@ export default function Dashboard() {
               <div>
                 <p className="text-sm">{t.note || t.category?.name}</p>
                 <p className="text-xs" style={{ color: theme.textFaint }}>
-                  <span style={{ color: t.account?.color || theme.textMuted }}>{t.account?.name}</span> · {formatDate(t.date)}
+                  <span style={{ color: theme.accent[t.account?.color % theme.accent.length] || theme.textMuted }}>{t.account?.name}</span> · {formatDate(t.date)}
                 </p>
               </div>
               <p className="font-semibold" style={{ color: t.amount >= 0 ? theme.positive : theme.negative }}>{formatRupiah(t.amount)}</p>

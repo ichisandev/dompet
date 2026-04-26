@@ -10,6 +10,8 @@ import { transactionsRouter } from './routes/transactions';
 import { dashboardRouter } from './routes/dashboard';
 import { reconcileRouter } from './routes/reconcile';
 import { settingsRouter } from './routes/settings';
+import { budgetRouter } from './routes/budgets';
+import { recurringRouter } from './routes/recurring';
 
 dotenv.config();
 
@@ -26,6 +28,8 @@ app.use('/api/transactions', transactionsRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/reconcile', reconcileRouter);
 app.use('/api/settings', settingsRouter);
+app.use('/api/budgets', budgetRouter);
+app.use('/api/recurring', recurringRouter);
 
 // Serve web app in production
 const webDist = resolve(__dirname, '../../web/dist');
@@ -36,3 +40,8 @@ if (existsSync(webDist)) {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
+// Process recurring transactions every hour
+setInterval(async () => {
+  try { await fetch(`http://localhost:${PORT}/api/recurring/process`, { method: 'POST' }); } catch {}
+}, 3600_000);

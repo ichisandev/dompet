@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { formatRupiah, formatDate } from '../lib/utils';
 import { useTheme } from '../lib/theme';
+import { CheckCircle, ArrowRight } from 'lucide-react';
 
 type Step = 'input' | 'preview' | 'done';
 
@@ -39,7 +40,7 @@ export default function Reconcile() {
         <div className="space-y-4">
           <p className="text-sm" style={{ color: theme.textMuted }}>Enter your current real balance for each account. Leave blank to skip.</p>
           {accounts.map((a) => (
-            <div key={a.id} className="rounded-xl p-4 flex items-center gap-4" style={{ background: theme.surface, border: `1px solid ${theme.border}`, borderLeft: `4px solid ${a.color || theme.primary}` }}>
+            <div key={a.id} className="rounded-xl p-4 flex items-center gap-4" style={{ background: theme.surface, border: `1px solid ${theme.border}`, borderLeft: `4px solid ${theme.accent[a.color % theme.accent.length]}` }}>
               <div className="flex-1">
                 <p className="font-medium">{a.name}</p>
                 <p className="text-sm" style={{ color: theme.textMuted }}>Calculated: <span style={{ color: a.balance >= 0 ? theme.positive : theme.negative }}>{formatRupiah(a.balance)}</span></p>
@@ -59,7 +60,7 @@ export default function Reconcile() {
               <thead><tr style={{ borderBottom: `1px solid ${theme.border}`, color: theme.textMuted }}><th className="p-3 text-left">Account</th><th className="p-3 text-right">Calculated</th><th className="p-3 text-right">Actual</th><th className="p-3 text-right">Adjustment</th></tr></thead>
               <tbody>{diffs.map((d) => (
                 <tr key={d.id} style={{ borderBottom: `1px solid ${theme.border}` }}>
-                  <td className="p-3" style={{ color: d.color || theme.text }}>{d.name}</td>
+                  <td className="p-3" style={{ color: theme.accent[d.color % theme.accent.length] }}>{d.name}</td>
                   <td className="p-3 text-right" style={{ color: theme.textMuted }}>{formatRupiah(d.balance)}</td>
                   <td className="p-3 text-right">{formatRupiah(d.actual)}</td>
                   <td className="p-3 text-right font-semibold" style={{ color: d.diff >= 0 ? theme.positive : theme.negative }}>{d.diff === 0 ? '—' : formatRupiah(d.diff)}</td>
@@ -77,7 +78,7 @@ export default function Reconcile() {
       {step === 'done' && (
         <div className="space-y-4">
           <div className="rounded-xl p-4" style={{ background: `${theme.positive}15`, border: `1px solid ${theme.positive}40` }}>
-            <p className="font-semibold" style={{ color: theme.positive }}>✓ Reconciliation complete!</p>
+            <p className="font-semibold" style={{ color: theme.positive }}><CheckCircle size={16} className="inline mr-1" />Reconciliation complete!</p>
             <p className="text-sm mt-1" style={{ color: theme.textMuted }}>{results.length} adjustment(s) created.</p>
           </div>
           <button onClick={() => { setStep('input'); setActuals({}); api.getBalances().then(setAccounts); }} className="px-4 py-2 rounded-lg text-sm" style={{ background: theme.primary, color: theme.bg }}>Start Over</button>
@@ -92,7 +93,7 @@ export default function Reconcile() {
               <div><p>{r.account?.name}</p><p className="text-xs" style={{ color: theme.textFaint }}>{formatDate(r.createdAt)}</p></div>
               <div className="text-right">
                 <p style={{ color: r.adjustmentAmount >= 0 ? theme.positive : theme.negative }}>{formatRupiah(r.adjustmentAmount)}</p>
-                <p className="text-xs" style={{ color: theme.textFaint }}>{formatRupiah(r.expectedBalance)} → {formatRupiah(r.actualBalance)}</p>
+                <p className="text-xs" style={{ color: theme.textFaint }}>{formatRupiah(r.expectedBalance)} <ArrowRight size={12} className="inline" /> {formatRupiah(r.actualBalance)}</p>
               </div>
             </div>
           ))}

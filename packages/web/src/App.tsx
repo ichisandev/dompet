@@ -4,16 +4,21 @@ import Dashboard from './pages/Dashboard';
 import Transactions from './pages/Transactions';
 import Accounts from './pages/Accounts';
 import Reconcile from './pages/Reconcile';
+import Budgets from './pages/Budgets';
+import Recurring from './pages/Recurring';
 import Settings from './pages/Settings';
 import type { ThemeName } from '@dompet/shared';
 import { themes } from '@dompet/shared';
+import { LayoutDashboard, ArrowLeftRight, Wallet, Scale, PiggyBank, Settings as SettingsIcon, Repeat } from 'lucide-react';
 
 const navItems = [
-  { to: '/', label: 'Dashboard', icon: '📊' },
-  { to: '/transactions', label: 'Transactions', icon: '💸' },
-  { to: '/accounts', label: 'Accounts', icon: '🏦' },
-  { to: '/reconcile', label: 'Reconcile', icon: '⚖️' },
-  { to: '/settings', label: 'Settings', icon: '⚙️' },
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
+  { to: '/accounts', label: 'Accounts', icon: Wallet },
+  { to: '/budgets', label: 'Budgets', icon: PiggyBank },
+  { to: '/recurring', label: 'Recurring', icon: Repeat },
+  { to: '/reconcile', label: 'Reconcile', icon: Scale },
+  { to: '/settings', label: 'Settings', icon: SettingsIcon },
 ];
 
 function Shell() {
@@ -21,7 +26,9 @@ function Shell() {
   return (
     <div className="flex h-screen" style={{ background: theme.bg, color: theme.text }}>
       <nav className="w-56 flex flex-col p-4 gap-1 shrink-0" style={{ background: theme.surface, borderRight: `1px solid ${theme.border}` }}>
-        <h1 className="text-xl font-bold mb-6 px-3" style={{ color: theme.primary }}>💰 Dompet</h1>
+        <h1 className="text-xl font-bold mb-6 px-3" style={{ color: theme.primary }}>
+          <Wallet size={20} className="inline mr-2" />Dompet
+        </h1>
         {navItems.map((item) => (
           <NavLink
             key={item.to}
@@ -33,7 +40,7 @@ function Shell() {
               color: isActive ? theme.bg : theme.textMuted,
             })}
           >
-            <span>{item.icon}</span>
+            <span><item.icon size={18} /></span>
             {item.label}
           </NavLink>
         ))}
@@ -43,6 +50,8 @@ function Shell() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/transactions" element={<Transactions />} />
           <Route path="/accounts" element={<Accounts />} />
+          <Route path="/budgets" element={<Budgets />} />
+          <Route path="/recurring" element={<Recurring />} />
           <Route path="/reconcile" element={<Reconcile />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>

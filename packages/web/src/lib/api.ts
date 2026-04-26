@@ -13,6 +13,8 @@ export const api = {
   // Accounts
   getAccounts: () => request<any[]>('/accounts'),
   createAccount: (data: any) => request<any>('/accounts', { method: 'POST', body: JSON.stringify(data) }),
+  updateAccount: (id: string, data: any) => request<any>(`/accounts/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteAccount: (id: string) => request<any>(`/accounts/${id}`, { method: 'DELETE' }),
 
   // Categories
   getCategories: () => request<any[]>('/categories'),
@@ -49,9 +51,25 @@ export const api = {
 
   // Reconciliation
   getReconciliations: () => request<any[]>('/reconcile'),
+
+  // Budgets
+  getBudgets: () => request<any[]>('/budgets'),
+  setBudget: (data: { name: string; amount: number; threshold?: number; categoryIds: string[] }) =>
+    request<any>('/budgets', { method: 'POST', body: JSON.stringify(data) }),
+  deleteBudget: (id: string) => request<any>(`/budgets/${id}`, { method: 'DELETE' }),
   reconcile: (data: { accountId: string; actualBalance: number }) =>
     request<any>('/reconcile', { method: 'POST', body: JSON.stringify(data) }),
 
   // Settings
   setTheme: (theme: string) => request<any>('/settings/theme', { method: 'PUT', body: JSON.stringify({ theme }) }),
+  getCycleStartDay: () => request<{ cycleStartDay: number }>('/settings/cycle-start-day'),
+  setCycleStartDay: (cycleStartDay: number) => request<{ cycleStartDay: number }>('/settings/cycle-start-day', { method: 'PUT', body: JSON.stringify({ cycleStartDay }) }),
+
+  // Recurring
+  getRecurring: () => request<any[]>('/recurring'),
+  createRecurring: (data: any) => request<any>('/recurring', { method: 'POST', body: JSON.stringify(data) }),
+  updateRecurring: (id: string, data: any) => request<any>(`/recurring/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteRecurring: (id: string) => request<any>(`/recurring/${id}`, { method: 'DELETE' }),
+  toggleRecurring: (id: string) => request<any>(`/recurring/${id}/toggle`, { method: 'PATCH' }),
+  processRecurring: () => request<any>('/recurring/process', { method: 'POST' }),
 };

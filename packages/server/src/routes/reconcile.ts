@@ -15,11 +15,12 @@ reconcileRouter.get('/', async (_req, res) => {
 reconcileRouter.post('/', async (req, res) => {
   const { accountId, actualBalance } = reconcileSchema.parse(req.body);
 
+  const account = await prisma.account.findUniqueOrThrow({ where: { id: accountId } });
   const result = await prisma.transaction.aggregate({
     where: { accountId, deletedAt: null },
     _sum: { amount: true },
   });
-  const expectedBalance = result._sum.amount || 0;
+  const expectedBalance = account.initialBalance + (result._sum.amount || 0);
   const adjustmentAmount = actualBalance - expectedBalance;
 
   // Find or create the Reconciliation Adjustment category

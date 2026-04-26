@@ -2,21 +2,53 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { formatRupiah } from '../lib/utils';
 import { useTheme } from '../lib/theme';
+import { Check, X, Trash2 } from 'lucide-react';
 
 export default function Accounts() {
   const { theme } = useTheme();
   const [accounts, setAccounts] = useState<any[]>([]);
   const [name, setName] = useState('');
-  const [color, setColor] = useState(theme.accent[0]);
+  const [color, setColor] = useState(0);
+  const [assetType, setAssetType] = useState<'cash' | 'gold'>('cash');
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState('');
+  const [colorPicking, setColorPicking] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
 
-  useEffect(() => { api.getBalances().then(setAccounts); }, []);
+  const reload = () => api.getBalances().then(setAccounts);
+  useEffect(() => { reload(); }, []);
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    await api.createAccount({ name: name.trim(), color });
+    await api.createAccount({ name: name.trim(), color, assetType });
     setName('');
-    api.getBalances().then(setAccounts);
+    reload();
+  };
+
+  const saveRename = async (id: string) => {
+    if (renameValue.trim()) await api.updateAccount(id, { name: renameValue.trim() });
+    setRenaming(null);
+    reload();
+  };
+
+  const saveColor = async (id: string, idx: number) => {
+    await api.updateAccount(id, { color: idx });
+    setColorPicking(null);
+    reload();
+  };
+
+  const saveInitialBalance = async (id: string) => {
+    await api.updateAccount(id, { initialBalance: parseFloat(editValue) || 0 });
+    setEditing(null);
+    reload();
+  };
+
+  const deleteAccount = async (id: string) => {
+    if (!confirm('Delete this account? Transactions will be kept.')) return;
+    await api.deleteAccount(id);
+    reload();
   };
 
   const total = accounts.reduce((s, a) => s + a.balance, 0);
@@ -31,13 +63,48 @@ export default function Accounts() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {accounts.map((a) => (
-          <div key={a.id} className="rounded-xl p-5" style={{ background: theme.surface, border: `1px solid ${theme.border}`, borderLeft: `4px solid ${a.color || theme.primary}` }}>
-            <p className="text-sm" style={{ color: a.color || theme.textMuted }}>{a.name}</p>
-            <p className="text-2xl font-bold mt-1" style={{ color: a.balance >= 0 ? theme.positive : theme.negative }}>{formatRupiah(a.balance)}</p>
-            <p className="text-xs mt-2" style={{ color: theme.textFaint }}>{a.currency}</p>
-          </div>
-        ))}
+        {accounts.map((a) => {
+          const c = theme.accent[a.color % theme.accent.length];
+          return (
+            <div key={a.id} className="rounded-xl p-5" style={{ background: c }}>
+              <div className="flex items-center justify-between">
+                {renaming === a.id ? (
+                  <input value={renameValue} onChange={(e) => setRenameValue(e.target.value)}
+                    onBlur={() => saveRename(a.id)} onKeyDown={(e) => e.key === 'Enter' && saveRename(a.id)}
+                    className="text-sm font-medium bg-transparent outline-none" style={{ color: '#fff', borderBottom: '1px solid rgba(255,255,255,0.5)', width: '100%' }} autoFocus />
+                ) : (
+                  <p className="text-sm font-medium cursor-pointer" style={{ color: 'rgba(255,255,255,0.8)' }}
+                    onClick={() => setColorPicking(colorPicking === a.id ? null : a.id)}
+                    onDoubleClick={() => { setRenaming(a.id); setRenameValue(a.name); setColorPicking(null); }}>{a.name}</p>
+                )}
+                <button onClick={() => deleteAccount(a.id)} style={{ color: 'rgba(255,255,255,0.4)' }}><Trash2 size={14} /></button>
+              </div>
+              {colorPicking === a.id && (
+                <div className="flex gap-1 mt-1">
+                  {theme.accent.map((ac, i) => (
+                    <button key={i} onClick={() => saveColor(a.id, i)} className="w-5 h-5 rounded-full" style={{ background: ac, border: a.color === i ? '2px solid #fff' : '2px solid transparent' }} />
+                  ))}
+                </div>
+              )}
+            <p className="text-2xl font-bold mt-1" style={{ color: '#fff' }}>{a.grams != null ? `${a.grams}g` : formatRupiah(a.balance)}</p>
+            {a.grams != null && <p className="text-xs" style={{ color: 'rgba(255,255,255,0.7)' }}>≈ {formatRupiah(a.balance)}</p>}
+            {editing === a.id ? (
+              <div className="flex gap-1 mt-2">
+                <input type="number" value={editValue} onChange={(e) => setEditValue(e.target.value)}
+                  style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 6, padding: '4px 8px', fontSize: 12, width: '100%' }}
+                  onKeyDown={(e) => e.key === 'Enter' && saveInitialBalance(a.id)} autoFocus />
+                <button onClick={() => saveInitialBalance(a.id)} className="px-2 py-1 rounded text-xs" style={{ background: theme.primary, color: theme.bg }}><Check size={14} /></button>
+                <button onClick={() => setEditing(null)} className="px-2 py-1 rounded text-xs" style={{ background: theme.surfaceHover, color: theme.textMuted }}><X size={14} /></button>
+              </div>
+            ) : (
+              <p className="text-xs mt-2 cursor-pointer" style={{ color: 'rgba(255,255,255,0.6)' }}
+                onClick={() => { setEditing(a.id); setEditValue(String(a.initialBalance || 0)); }}>
+                {a.currency} · Initial: {a.assetType === 'gold' ? `${a.initialBalance || 0}g` : formatRupiah(a.initialBalance || 0)}
+              </p>
+            )}
+            </div>
+          );
+        })}
       </div>
 
       <form onSubmit={add} className="flex gap-2 items-end">
@@ -46,10 +113,21 @@ export default function Accounts() {
           <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="New account..." style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14, width: '100%' }} />
         </div>
         <div>
+          <label className="text-xs block mb-1" style={{ color: theme.textMuted }}>Type</label>
+          <div className="flex gap-1">
+            {(['cash', 'gold'] as const).map((t) => (
+              <button key={t} type="button" onClick={() => setAssetType(t)} className="px-3 py-1.5 rounded text-xs capitalize"
+                style={{ background: assetType === t ? theme.primary : theme.surfaceHover, color: assetType === t ? theme.bg : theme.textMuted }}>
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
           <label className="text-xs block mb-1" style={{ color: theme.textMuted }}>Color</label>
           <div className="flex gap-1">
-            {theme.accent.slice(0, 6).map((c) => (
-              <button key={c} type="button" onClick={() => setColor(c)} className="w-7 h-7 rounded-full" style={{ background: c, border: color === c ? `2px solid ${theme.text}` : '2px solid transparent' }} />
+            {theme.accent.map((c, i) => (
+              <button key={i} type="button" onClick={() => setColor(i)} className="w-7 h-7 rounded-full" style={{ background: c, border: color === i ? `2px solid ${theme.text}` : '2px solid transparent' }} />
             ))}
           </div>
         </div>
