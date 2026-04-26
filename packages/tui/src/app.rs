@@ -183,6 +183,14 @@ pub struct App {
     // Categories & Labels (cached for forms)
     pub categories: Vec<Category>,
     pub labels: Vec<Label>,
+    pub cat_selected: usize,
+    pub label_selected: usize,
+    pub cat_editing: Option<String>, // None=new, Some(id)=rename
+    pub cat_input: String,
+    pub cat_form_active: bool,
+    pub label_editing: Option<String>,
+    pub label_input: String,
+    pub label_form_active: bool,
 
     // Budgets
     pub budgets: Vec<Budget>,
@@ -256,6 +264,9 @@ impl App {
             acc_form_name: String::new(), acc_form_asset_type_idx: 0, acc_form_initial_balance: String::new(),
             transfer_active: false, transfer_from_idx: 0, transfer_to_idx: 1, transfer_amount: String::new(), transfer_field: 0,
             categories: vec![], labels: vec![],
+            cat_selected: 0, label_selected: 0,
+            cat_editing: None, cat_input: String::new(), cat_form_active: false,
+            label_editing: None, label_input: String::new(), label_form_active: false,
             budgets: vec![], budget_selected: 0,
             budget_form_active: false, budget_field: BudgetField::Name,
             budget_form_name: String::new(), budget_form_amount: String::new(),

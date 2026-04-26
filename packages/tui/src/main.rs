@@ -90,6 +90,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         Tab::Accounts if app.transfer_active => {
                             handle_transfer_form_input(&mut app, key.code).await;
                         }
+                        Tab::Categories if app.cat_form_active => {
+                            handle_cat_form_input(&mut app, key.code).await;
+                        }
+                        Tab::Labels if app.label_form_active => {
+                            handle_label_form_input(&mut app, key.code).await;
+                        }
                         Tab::Budgets if app.budget_form_active => {
                             handle_budget_form_input(&mut app, key.code).await;
                         }
@@ -438,10 +444,16 @@ async fn handle_recur_form_input(app: &mut App, key: KeyCode) {
 
 async fn handle_categories_input(app: &mut App, key: KeyCode) {
     match key {
-        KeyCode::Char('j') | KeyCode::Down => { if app.acc_selected + 1 < app.categories.len() { app.acc_selected += 1; } }
-        KeyCode::Char('k') | KeyCode::Up => { if app.acc_selected > 0 { app.acc_selected -= 1; } }
+        KeyCode::Char('j') | KeyCode::Down => { if app.cat_selected + 1 < app.categories.len() { app.cat_selected += 1; } }
+        KeyCode::Char('k') | KeyCode::Up => { if app.cat_selected > 0 { app.cat_selected -= 1; } }
+        KeyCode::Char('a') => { app.cat_form_active = true; app.cat_editing = None; app.cat_input.clear(); app.mode = InputMode::Editing; }
+        KeyCode::Char('e') => {
+            if let Some(c) = app.categories.get(app.cat_selected) {
+                app.cat_form_active = true; app.cat_editing = Some(c.id.clone()); app.cat_input = c.name.clone(); app.mode = InputMode::Editing;
+            }
+        }
         KeyCode::Char('d') => {
-            if let Some(c) = app.categories.get(app.acc_selected) {
+            if let Some(c) = app.categories.get(app.cat_selected) {
                 let id = c.id.clone();
                 match app.api.delete_category(&id).await {
                     Ok(_) => { app.status = Some("Deleted".into()); app.categories.clear(); app.load_tab().await; }
@@ -454,12 +466,41 @@ async fn handle_categories_input(app: &mut App, key: KeyCode) {
     }
 }
 
+async fn handle_cat_form_input(app: &mut App, key: KeyCode) {
+    match key {
+        KeyCode::Esc => { app.cat_form_active = false; app.mode = InputMode::Normal; }
+        KeyCode::Enter => {
+            if !app.cat_input.trim().is_empty() {
+                let result = if let Some(ref id) = app.cat_editing {
+                    app.api.update_category(id, app.cat_input.trim()).await
+                } else {
+                    app.api.create_category(app.cat_input.trim()).await
+                };
+                match result {
+                    Ok(_) => { app.status = Some("Saved".into()); app.categories.clear(); app.load_tab().await; }
+                    Err(e) => app.error = Some(e),
+                }
+            }
+            app.cat_form_active = false; app.mode = InputMode::Normal;
+        }
+        KeyCode::Backspace => { app.cat_input.pop(); }
+        KeyCode::Char(c) => app.cat_input.push(c),
+        _ => {}
+    }
+}
+
 async fn handle_labels_input(app: &mut App, key: KeyCode) {
     match key {
-        KeyCode::Char('j') | KeyCode::Down => { if app.acc_selected + 1 < app.labels.len() { app.acc_selected += 1; } }
-        KeyCode::Char('k') | KeyCode::Up => { if app.acc_selected > 0 { app.acc_selected -= 1; } }
+        KeyCode::Char('j') | KeyCode::Down => { if app.label_selected + 1 < app.labels.len() { app.label_selected += 1; } }
+        KeyCode::Char('k') | KeyCode::Up => { if app.label_selected > 0 { app.label_selected -= 1; } }
+        KeyCode::Char('a') => { app.label_form_active = true; app.label_editing = None; app.label_input.clear(); app.mode = InputMode::Editing; }
+        KeyCode::Char('e') => {
+            if let Some(l) = app.labels.get(app.label_selected) {
+                app.label_form_active = true; app.label_editing = Some(l.id.clone()); app.label_input = l.name.clone(); app.mode = InputMode::Editing;
+            }
+        }
         KeyCode::Char('d') => {
-            if let Some(l) = app.labels.get(app.acc_selected) {
+            if let Some(l) = app.labels.get(app.label_selected) {
                 let id = l.id.clone();
                 match app.api.delete_label(&id).await {
                     Ok(_) => { app.status = Some("Deleted".into()); app.labels.clear(); app.load_tab().await; }
@@ -468,6 +509,29 @@ async fn handle_labels_input(app: &mut App, key: KeyCode) {
             }
         }
         KeyCode::Char('r') => { app.labels.clear(); app.load_tab().await; }
+        _ => {}
+    }
+}
+
+async fn handle_label_form_input(app: &mut App, key: KeyCode) {
+    match key {
+        KeyCode::Esc => { app.label_form_active = false; app.mode = InputMode::Normal; }
+        KeyCode::Enter => {
+            if !app.label_input.trim().is_empty() {
+                let result = if let Some(ref id) = app.label_editing {
+                    app.api.update_label(id, app.label_input.trim()).await
+                } else {
+                    app.api.create_label(app.label_input.trim()).await
+                };
+                match result {
+                    Ok(_) => { app.status = Some("Saved".into()); app.labels.clear(); app.load_tab().await; }
+                    Err(e) => app.error = Some(e),
+                }
+            }
+            app.label_form_active = false; app.mode = InputMode::Normal;
+        }
+        KeyCode::Backspace => { app.label_input.pop(); }
+        KeyCode::Char(c) => app.label_input.push(c),
         _ => {}
     }
 }

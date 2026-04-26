@@ -373,7 +373,13 @@ impl Api {
         self.get("/payees").await
     }
 
-    // Categories (delete/merge)
+    // Categories (CRUD)
+    pub async fn create_category(&self, name: &str) -> Result<Value, String> {
+        self.post("/categories", &serde_json::json!({"name": name})).await
+    }
+    pub async fn update_category(&self, id: &str, name: &str) -> Result<Value, String> {
+        self.put(&format!("/categories/{}", id), &serde_json::json!({"name": name})).await
+    }
     pub async fn delete_category(&self, id: &str) -> Result<Value, String> {
         self.del(&format!("/categories/{}", id)).await
     }
@@ -381,7 +387,13 @@ impl Api {
         self.post(&format!("/categories/{}/merge/{}", id, target_id), &serde_json::json!({})).await
     }
 
-    // Labels (delete)
+    // Labels (CRUD)
+    pub async fn create_label(&self, name: &str) -> Result<Value, String> {
+        self.post("/labels", &serde_json::json!({"name": name})).await
+    }
+    pub async fn update_label(&self, id: &str, name: &str) -> Result<Value, String> {
+        self.put(&format!("/labels/{}", id), &serde_json::json!({"name": name})).await
+    }
     pub async fn delete_label(&self, id: &str) -> Result<Value, String> {
         self.del(&format!("/labels/{}", id)).await
     }

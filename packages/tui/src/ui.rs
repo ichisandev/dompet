@@ -22,7 +22,10 @@ pub fn draw(f: &mut Frame, app: &App) {
         .split(f.area());
 
     let titles: Vec<Line> = Tab::ALL.iter().enumerate()
-        .map(|(i, tab)| Line::from(format!(" {} {} ", i + 1, tab.label())))
+        .map(|(i, tab)| {
+            let sep = match i { 3 | 6 | 9 => "│ ", _ => "" };
+            Line::from(format!("{}{} ", sep, tab.label()))
+        })
         .collect();
     let tabs = Tabs::new(titles)
         .select(Tab::ALL.iter().position(|tab| *tab == app.tab).unwrap())
@@ -56,8 +59,8 @@ pub fn draw(f: &mut Frame, app: &App) {
             Tab::Dashboard => "j/k:navigate sections  r:refresh  q:quit  1-6:tabs",
             Tab::Transactions => "a:add  e:edit  d:delete  /:search  f:filter  n/p:page  x:trash  u:restore",
             Tab::Accounts => "a:add  h:toggle hidden  d:delete  t:transfer  j/k:scroll",
-            Tab::Categories => "d:delete  j/k:scroll",
-            Tab::Labels => "d:delete  j/k:scroll",
+            Tab::Categories => "a:add  e:rename  d:delete  j/k:scroll",
+            Tab::Labels => "a:add  e:rename  d:delete  j/k:scroll",
             Tab::Payees => "j/k:scroll",
             Tab::Budgets => "a:add  d:delete  j/k:scroll",
             Tab::Goals => "d:delete  c:contribute +100k  j/k:scroll",
@@ -368,29 +371,45 @@ fn draw_budgets(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
 }
 
 fn draw_categories(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
-    let header = Row::new(vec!["Name", "Color", "Custom"]).style(s!(t.primary, bold));
+    if app.cat_form_active {
+        let title = if app.cat_editing.is_some() { " Rename Category " } else { " New Category " };
+        let inner = blk(title, t).inner(area);
+        f.render_widget(blk(title, t), area);
+        let fields = Layout::default().direction(Direction::Vertical)
+            .constraints([Constraint::Length(2), Constraint::Length(1)]).split(inner);
+        render_field(f, fields[0], "Name", &format!("{}▏", app.cat_input), true, t);
+        render_help(f, fields[1], "Enter:save  Esc:cancel", t);
+        return;
+    }
+    let header = Row::new(vec!["Name", "Custom"]).style(s!(t.primary, bold));
     let rows: Vec<Row> = app.categories.iter().enumerate().map(|(i, c)| {
-        let sel = if i == app.acc_selected { s!(bg t.surface) } else { Style::default() };
+        let sel = if i == app.cat_selected { s!(bg t.surface) } else { Style::default() };
         Row::new(vec![
             Cell::from(c.name.clone()).style(s!(t.text)),
-            Cell::from("██").style(Style::default().fg(t.primary)),
             Cell::from(if c.is_custom { "✓" } else { "" }).style(s!(t.text_faint)),
         ]).style(sel)
     }).collect();
-    f.render_widget(Table::new(rows, [Constraint::Min(20), Constraint::Length(6), Constraint::Length(8)])
+    f.render_widget(Table::new(rows, [Constraint::Min(20), Constraint::Length(8)])
         .header(header).block(blk(" Categories ", t)), area);
 }
 
 fn draw_labels(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
-    let header = Row::new(vec!["Name", "Color"]).style(s!(t.primary, bold));
+    if app.label_form_active {
+        let title = if app.label_editing.is_some() { " Rename Label " } else { " New Label " };
+        let inner = blk(title, t).inner(area);
+        f.render_widget(blk(title, t), area);
+        let fields = Layout::default().direction(Direction::Vertical)
+            .constraints([Constraint::Length(2), Constraint::Length(1)]).split(inner);
+        render_field(f, fields[0], "Name", &format!("{}▏", app.label_input), true, t);
+        render_help(f, fields[1], "Enter:save  Esc:cancel", t);
+        return;
+    }
+    let header = Row::new(vec!["Name"]).style(s!(t.primary, bold));
     let rows: Vec<Row> = app.labels.iter().enumerate().map(|(i, l)| {
-        let sel = if i == app.acc_selected { s!(bg t.surface) } else { Style::default() };
-        Row::new(vec![
-            Cell::from(l.name.clone()).style(s!(t.text)),
-            Cell::from("██").style(Style::default().fg(t.primary)),
-        ]).style(sel)
+        let sel = if i == app.label_selected { s!(bg t.surface) } else { Style::default() };
+        Row::new(vec![Cell::from(l.name.clone()).style(s!(t.text))]).style(sel)
     }).collect();
-    f.render_widget(Table::new(rows, [Constraint::Min(20), Constraint::Length(6)])
+    f.render_widget(Table::new(rows, [Constraint::Min(20)])
         .header(header).block(blk(" Labels ", t)), area);
 }
 
