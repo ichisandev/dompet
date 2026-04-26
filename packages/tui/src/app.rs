@@ -6,36 +6,42 @@ pub enum Tab {
     Dashboard,
     Transactions,
     Accounts,
-    Categories,
-    Labels,
-    Payees,
-    Budgets,
-    Goals,
-    Recurring,
-    Reconcile,
-    Settings,
+    Manage,
+    Planning,
+    Tools,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SubTab {
+    // Manage
+    Categories, Labels, Payees,
+    // Planning
+    Budgets, Goals, Recurring,
+    // Tools
+    Reconcile, Settings,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 11] = [
+    pub const ALL: [Tab; 6] = [
         Tab::Dashboard, Tab::Transactions, Tab::Accounts,
-        Tab::Categories, Tab::Labels, Tab::Payees,
-        Tab::Budgets, Tab::Goals, Tab::Recurring,
-        Tab::Reconcile, Tab::Settings,
+        Tab::Manage, Tab::Planning, Tab::Tools,
     ];
     pub fn label(&self) -> &str {
         match self {
-            Tab::Dashboard => "Dash",
-            Tab::Transactions => "Txns",
-            Tab::Accounts => "Accts",
-            Tab::Categories => "Cats",
-            Tab::Labels => "Labels",
-            Tab::Payees => "Payees",
-            Tab::Budgets => "Budget",
-            Tab::Goals => "Goals",
-            Tab::Recurring => "Recur",
-            Tab::Reconcile => "Recon",
-            Tab::Settings => "Setup",
+            Tab::Dashboard => "Dashboard",
+            Tab::Transactions => "Transactions",
+            Tab::Accounts => "Accounts",
+            Tab::Manage => "Manage",
+            Tab::Planning => "Planning",
+            Tab::Tools => "Tools",
+        }
+    }
+    pub fn subtabs(&self) -> &[SubTab] {
+        match self {
+            Tab::Manage => &[SubTab::Categories, SubTab::Labels, SubTab::Payees],
+            Tab::Planning => &[SubTab::Budgets, SubTab::Goals, SubTab::Recurring],
+            Tab::Tools => &[SubTab::Reconcile, SubTab::Settings],
+            _ => &[],
         }
     }
     pub fn next(&self) -> Tab {
@@ -45,6 +51,21 @@ impl Tab {
     pub fn prev(&self) -> Tab {
         let i = Tab::ALL.iter().position(|t| t == self).unwrap();
         Tab::ALL[(i + Tab::ALL.len() - 1) % Tab::ALL.len()]
+    }
+}
+
+impl SubTab {
+    pub fn label(&self) -> &str {
+        match self {
+            SubTab::Categories => "Categories",
+            SubTab::Labels => "Labels",
+            SubTab::Payees => "Payees",
+            SubTab::Budgets => "Budgets",
+            SubTab::Goals => "Goals",
+            SubTab::Recurring => "Recurring",
+            SubTab::Reconcile => "Reconcile",
+            SubTab::Settings => "Settings",
+        }
     }
 }
 
@@ -128,6 +149,7 @@ impl RecurField {
 pub struct App {
     pub api: Api,
     pub tab: Tab,
+    pub subtab: SubTab,
     pub mode: InputMode,
     pub error: Option<String>,
     pub status: Option<String>,
@@ -248,7 +270,7 @@ impl App {
     pub fn new(api: Api) -> Self {
         let today = chrono_today();
         Self {
-            api, tab: Tab::Dashboard, mode: InputMode::Normal,
+            api, tab: Tab::Dashboard, subtab: SubTab::Categories, mode: InputMode::Normal,
             error: None, status: None, loading: false,
             balances: vec![], summary: Summary { income: 0.0, expenses: 0.0, net: 0.0 },
             recent: vec![], cycle_start_day: 1,
@@ -294,12 +316,16 @@ impl App {
             Tab::Dashboard => self.load_dashboard().await,
             Tab::Transactions => self.load_transactions().await,
             Tab::Accounts => self.load_accounts().await,
-            Tab::Budgets => self.load_budgets().await,
-            Tab::Goals => self.load_goals().await,
-            Tab::Recurring => self.load_recurring().await,
-            Tab::Reconcile => self.load_reconcile().await,
-            Tab::Categories | Tab::Labels | Tab::Payees => self.load_manage().await,
-            Tab::Settings => self.load_settings().await,
+            Tab::Manage | Tab::Planning | Tab::Tools => {
+                match self.subtab {
+                    SubTab::Budgets => self.load_budgets().await,
+                    SubTab::Goals => self.load_goals().await,
+                    SubTab::Recurring => self.load_recurring().await,
+                    SubTab::Reconcile => self.load_reconcile().await,
+                    SubTab::Categories | SubTab::Labels | SubTab::Payees => self.load_manage().await,
+                    SubTab::Settings => self.load_settings().await,
+                }
+            }
         }
         self.loading = false;
     }

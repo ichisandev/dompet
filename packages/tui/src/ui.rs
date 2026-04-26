@@ -21,11 +21,8 @@ pub fn draw(f: &mut Frame, app: &App) {
         .constraints([Constraint::Length(3), Constraint::Min(0), Constraint::Length(1)])
         .split(f.area());
 
-    let titles: Vec<Line> = Tab::ALL.iter().enumerate()
-        .map(|(i, tab)| {
-            let sep = match i { 3 | 6 | 9 => "│ ", _ => "" };
-            Line::from(format!("{}{} ", sep, tab.label()))
-        })
+    let titles: Vec<Line> = Tab::ALL.iter()
+        .map(|tab| Line::from(format!(" {} ", tab.label())))
         .collect();
     let tabs = Tabs::new(titles)
         .select(Tab::ALL.iter().position(|tab| *tab == app.tab).unwrap())
@@ -34,18 +31,46 @@ pub fn draw(f: &mut Frame, app: &App) {
         .block(Block::default().borders(Borders::BOTTOM).border_style(s!(t.text_faint)).title(" Dompet 💰 ").title_style(s!(t.primary, bold)));
     f.render_widget(tabs, chunks[0]);
 
-    match app.tab {
-        Tab::Dashboard => draw_dashboard(f, app, chunks[1], t),
-        Tab::Transactions => draw_transactions(f, app, chunks[1], t),
-        Tab::Accounts => draw_accounts(f, app, chunks[1], t),
-        Tab::Categories => draw_categories(f, app, chunks[1], t),
-        Tab::Labels => draw_labels(f, app, chunks[1], t),
-        Tab::Payees => draw_payees(f, app, chunks[1], t),
-        Tab::Budgets => draw_budgets(f, app, chunks[1], t),
-        Tab::Goals => draw_goals(f, app, chunks[1], t),
-        Tab::Recurring => draw_recurring(f, app, chunks[1], t),
-        Tab::Reconcile => draw_reconcile(f, app, chunks[1], t),
-        Tab::Settings => draw_settings(f, app, chunks[1], t),
+    // For grouped tabs, split into sidebar + content
+    let subtabs = app.tab.subtabs();
+    if subtabs.is_empty() {
+        // Direct content
+        match app.tab {
+            Tab::Dashboard => draw_dashboard(f, app, chunks[1], t),
+            Tab::Transactions => draw_transactions(f, app, chunks[1], t),
+            Tab::Accounts => draw_accounts(f, app, chunks[1], t),
+            _ => {}
+        }
+    } else {
+        let hsplit = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([Constraint::Length(16), Constraint::Min(0)])
+            .split(chunks[1]);
+
+        // Sidebar
+        let sidebar_items: Vec<Line> = subtabs.iter().map(|s| {
+            let active = *s == app.subtab;
+            Line::from(Span::styled(
+                format!("{}{}", if active { "▸ " } else { "  " }, s.label()),
+                if active { s!(t.primary, bold) } else { s!(t.text_muted) },
+            ))
+        }).collect();
+        f.render_widget(
+            Paragraph::new(sidebar_items).block(Block::default().borders(Borders::RIGHT).border_style(s!(t.text_faint))),
+            hsplit[0],
+        );
+
+        // Content
+        match app.subtab {
+            SubTab::Categories => draw_categories(f, app, hsplit[1], t),
+            SubTab::Labels => draw_labels(f, app, hsplit[1], t),
+            SubTab::Payees => draw_payees(f, app, hsplit[1], t),
+            SubTab::Budgets => draw_budgets(f, app, hsplit[1], t),
+            SubTab::Goals => draw_goals(f, app, hsplit[1], t),
+            SubTab::Recurring => draw_recurring(f, app, hsplit[1], t),
+            SubTab::Reconcile => draw_reconcile(f, app, hsplit[1], t),
+            SubTab::Settings => draw_settings(f, app, hsplit[1], t),
+        }
     }
 
     let status_text = if let Some(ref e) = app.error {
@@ -59,14 +84,18 @@ pub fn draw(f: &mut Frame, app: &App) {
             Tab::Dashboard => "j/k:navigate sections  r:refresh  q:quit  1-6:tabs",
             Tab::Transactions => "a:add  e:edit  d:delete  /:search  f:filter  n/p:page  x:trash  u:restore",
             Tab::Accounts => "a:add  h:toggle hidden  d:delete  t:transfer  j/k:scroll",
-            Tab::Categories => "a:add  e:rename  d:delete  j/k:scroll",
-            Tab::Labels => "a:add  e:rename  d:delete  j/k:scroll",
-            Tab::Payees => "j/k:scroll",
-            Tab::Budgets => "a:add  d:delete  j/k:scroll",
-            Tab::Goals => "d:delete  c:contribute +100k  j/k:scroll",
-            Tab::Recurring => "a:add  d:delete  t:toggle  p:process due  j/k:scroll",
-            Tab::Reconcile => "a:new reconciliation  j/k:scroll",
-            Tab::Settings => "h/l ←/→:change  j/k:select field",
+            Tab::Manage | Tab::Planning | Tab::Tools => {
+                match app.subtab {
+                    SubTab::Categories => "a:add  e:rename  d:delete  ←/→:switch  j/k:scroll",
+                    SubTab::Labels => "a:add  e:rename  d:delete  ←/→:switch  j/k:scroll",
+                    SubTab::Payees => "←/→:switch  j/k:scroll",
+                    SubTab::Budgets => "a:add  d:delete  ←/→:switch  j/k:scroll",
+                    SubTab::Goals => "d:delete  c:+100k  ←/→:switch  j/k:scroll",
+                    SubTab::Recurring => "a:add  d:delete  t:toggle  p:process  ←/→:switch",
+                    SubTab::Reconcile => "a:new  ←/→:switch  j/k:scroll",
+                    SubTab::Settings => "h/l:change  ←/→:switch  j/k:select",
+                }
+            }
         };
         Span::styled(format!(" {} ", help), s!(t.text_faint))
     };

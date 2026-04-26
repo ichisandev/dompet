@@ -90,23 +90,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         Tab::Accounts if app.transfer_active => {
                             handle_transfer_form_input(&mut app, key.code).await;
                         }
-                        Tab::Categories if app.cat_form_active => {
-                            handle_cat_form_input(&mut app, key.code).await;
-                        }
-                        Tab::Labels if app.label_form_active => {
-                            handle_label_form_input(&mut app, key.code).await;
-                        }
-                        Tab::Budgets if app.budget_form_active => {
-                            handle_budget_form_input(&mut app, key.code).await;
-                        }
-                        Tab::Recurring if app.recur_form_active => {
-                            handle_recur_form_input(&mut app, key.code).await;
-                        }
-                        Tab::Reconcile if app.recon_form_active => {
-                            handle_recon_form_input(&mut app, key.code).await;
-                        }
-                        Tab::Settings if app.editing_url => {
-                            handle_settings_input(&mut app, key.code).await;
+                        Tab::Manage | Tab::Planning | Tab::Tools => match app.subtab {
+                            SubTab::Categories if app.cat_form_active => handle_cat_form_input(&mut app, key.code).await,
+                            SubTab::Labels if app.label_form_active => handle_label_form_input(&mut app, key.code).await,
+                            SubTab::Budgets if app.budget_form_active => handle_budget_form_input(&mut app, key.code).await,
+                            SubTab::Recurring if app.recur_form_active => handle_recur_form_input(&mut app, key.code).await,
+                            SubTab::Reconcile if app.recon_form_active => handle_recon_form_input(&mut app, key.code).await,
+                            SubTab::Settings if app.editing_url => handle_settings_input(&mut app, key.code).await,
+                            _ => { app.mode = InputMode::Normal; }
                         }
                         _ => { app.mode = InputMode::Normal; }
                     }
@@ -117,21 +108,41 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 app.status = None;
                 match key.code {
                     KeyCode::Char('q') => break,
-                    KeyCode::Tab => { app.tab = app.tab.next(); app.load_tab().await; }
-                    KeyCode::BackTab => { app.tab = app.tab.prev(); app.load_tab().await; }
+                    KeyCode::Tab => { app.tab = app.tab.next(); if let Some(&s) = app.tab.subtabs().first() { app.subtab = s; } app.load_tab().await; }
+                    KeyCode::BackTab => { app.tab = app.tab.prev(); if let Some(&s) = app.tab.subtabs().first() { app.subtab = s; } app.load_tab().await; }
+                    // 1-6 for top tabs
+                    KeyCode::Char(c @ '1'..='6') => {
+                        let idx = (c as usize) - ('1' as usize);
+                        if idx < Tab::ALL.len() { app.tab = Tab::ALL[idx]; if let Some(&s) = app.tab.subtabs().first() { app.subtab = s; } app.load_tab().await; }
+                    }
+                    // Left/Right to switch subtabs within a group
+                    KeyCode::Left if !app.tab.subtabs().is_empty() => {
+                        let subs = app.tab.subtabs();
+                        let i = subs.iter().position(|s| *s == app.subtab).unwrap_or(0);
+                        if i > 0 { app.subtab = subs[i - 1]; app.load_tab().await; }
+                    }
+                    KeyCode::Right if !app.tab.subtabs().is_empty() => {
+                        let subs = app.tab.subtabs();
+                        let i = subs.iter().position(|s| *s == app.subtab).unwrap_or(0);
+                        if i + 1 < subs.len() { app.subtab = subs[i + 1]; app.load_tab().await; }
+                    }
                     _ => {
                         match app.tab {
                             Tab::Dashboard => handle_dashboard_input(&mut app, key.code).await,
                             Tab::Transactions => handle_tx_input(&mut app, key.code).await,
                             Tab::Accounts => handle_acc_input(&mut app, key.code).await,
-                            Tab::Categories => handle_categories_input(&mut app, key.code).await,
-                            Tab::Labels => handle_labels_input(&mut app, key.code).await,
-                            Tab::Payees => handle_payees_input(&mut app, key.code).await,
-                            Tab::Budgets => handle_budget_input(&mut app, key.code).await,
-                            Tab::Goals => handle_goals_input(&mut app, key.code).await,
-                            Tab::Recurring => handle_recurring_input(&mut app, key.code).await,
-                            Tab::Reconcile => handle_recon_input(&mut app, key.code).await,
-                            Tab::Settings => handle_settings_input(&mut app, key.code).await,
+                            Tab::Manage | Tab::Planning | Tab::Tools => {
+                                match app.subtab {
+                                    SubTab::Categories => handle_categories_input(&mut app, key.code).await,
+                                    SubTab::Labels => handle_labels_input(&mut app, key.code).await,
+                                    SubTab::Payees => handle_payees_input(&mut app, key.code).await,
+                                    SubTab::Budgets => handle_budget_input(&mut app, key.code).await,
+                                    SubTab::Goals => handle_goals_input(&mut app, key.code).await,
+                                    SubTab::Recurring => handle_recurring_input(&mut app, key.code).await,
+                                    SubTab::Reconcile => handle_recon_input(&mut app, key.code).await,
+                                    SubTab::Settings => handle_settings_input(&mut app, key.code).await,
+                                }
+                            }
                         }
                     }
                 }
