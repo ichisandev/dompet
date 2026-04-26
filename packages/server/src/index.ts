@@ -15,6 +15,7 @@ import { recurringRouter } from './routes/recurring';
 import { transferRouter } from './routes/transfers';
 import { goalsRouter } from './routes/goals';
 import { payeesRouter } from './routes/payees';
+import { importRouter } from './routes/import';
 import { authMiddleware } from './middleware/auth';
 import { errorHandler } from './middleware/error';
 import { prisma } from './db';
@@ -49,6 +50,7 @@ app.use('/api/recurring', recurringRouter);
 app.use('/api/transfers', transferRouter);
 app.use('/api/goals', goalsRouter);
 app.use('/api/payees', payeesRouter);
+app.use('/api/import', importRouter);
 
 app.use(errorHandler);
 

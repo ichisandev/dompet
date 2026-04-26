@@ -114,4 +114,8 @@ export const api = {
   // Payees
   getPayees: () => request<any[]>('/payees'),
   getPayeeTransactions: (name: string) => request<any[]>(`/payees/${encodeURIComponent(name)}/transactions`),
+
+  // Import
+  importTransactions: (data: { rows: string[][]; mapping: Record<string, number> }) =>
+    request<{ imported: number; total: number }>('/import', { method: 'POST', body: JSON.stringify(data) }),
 };
