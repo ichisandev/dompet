@@ -1,4 +1,4 @@
-import { Tabs } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 import * as Notifications from 'expo-notifications';
 import { getApiUrl } from '../lib/sync';
@@ -21,16 +21,7 @@ async function registerPush() {
   } catch {}
 }
 
-export default function Layout() {
+export default function RootLayout() {
   useEffect(() => { registerPush(); }, []);
-
-  return (
-    <Tabs screenOptions={{ headerStyle: { backgroundColor: '#111' }, headerTintColor: '#fff', tabBarStyle: { backgroundColor: '#111', borderTopColor: '#333' }, tabBarActiveTintColor: '#3b82f6' }}>
-      <Tabs.Screen name="dashboard" options={{ title: 'Dashboard', tabBarLabel: '📊 Dashboard' }} />
-      <Tabs.Screen name="index" options={{ title: 'Transactions', tabBarLabel: '💸 Txns' }} />
-      <Tabs.Screen name="add" options={{ title: 'Add', tabBarLabel: '➕ Add' }} />
-      <Tabs.Screen name="sync" options={{ title: 'Sync', tabBarLabel: '🔄 Sync' }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarLabel: '⚙️ Setup' }} />
-    </Tabs>
-  );
+  return <Stack screenOptions={{ headerShown: false }} />;
 }
