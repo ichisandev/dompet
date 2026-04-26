@@ -108,6 +108,18 @@ transactionsRouter.post('/split', async (req, res) => {
 
 transactionsRouter.post('/', async (req, res) => {
   const { labelIds, ...data } = createTransactionSchema.parse(req.body);
+  const txDate = new Date(data.date);
+
+  // Dedup: check for identical transaction within 1 minute
+  const existing = await prisma.transaction.findFirst({
+    where: {
+      accountId: data.accountId, amount: data.amount, note: data.note || '',
+      date: { gte: new Date(txDate.getTime() - 60000), lte: new Date(txDate.getTime() + 60000) },
+      deletedAt: null,
+    },
+  });
+  if (existing) return res.status(200).json({ ...existing, duplicate: true });
+
   const transaction = await prisma.transaction.create({
     data: {
       ...data,
