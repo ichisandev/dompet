@@ -7,7 +7,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 type Granularity = 'weekly' | 'monthly';
-type Period = 'month' | 'quarter' | 'year' | 'all' | 'custom';
+type Period = 'week' | 'month' | 'quarter' | 'year' | 'all' | 'custom';
 
 function toLocalDate(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -17,6 +17,11 @@ function getPeriodDates(period: Period, cycleDay = 1) {
   const now = new Date();
   const end = toLocalDate(now);
   if (period === 'all') return {};
+  if (period === 'week') {
+    const start = new Date(now);
+    start.setDate(start.getDate() - 7);
+    return { startDate: toLocalDate(start), endDate: end };
+  }
   if (period === 'month') {
     let start: Date;
     if (now.getDate() >= cycleDay) {
@@ -79,6 +84,19 @@ export default function Dashboard() {
 
   const totalBalance = balances.filter((a) => !a.hidden).reduce((s, a) => s + (a.convertedBalance ?? a.balance), 0);
 
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+
+  const handleDrop = async (targetIdx: number) => {
+    if (dragIdx === null || dragIdx === targetIdx) return;
+    const ids = balances.map(a => a.id);
+    const [moved] = ids.splice(dragIdx, 1);
+    ids.splice(targetIdx, 0, moved);
+    await api.reorderAccounts(ids);
+    // Reload dashboard
+    api.getDashboardAll().then((d: any) => { setBalances(d.balances); });
+    setDragIdx(null);
+  };
+
   const toggleHidden = async (a: any) => {
     await api.updateAccount(a.id, { hidden: !a.hidden });
     api.getBalances().then(setBalances);
@@ -96,7 +114,7 @@ export default function Dashboard() {
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold">Dashboard</h2>
         <div className="flex gap-2 items-center">
-          {(['month', 'quarter', 'year', 'all', 'custom'] as Period[]).map((p) => (
+          {(['week', 'month', 'quarter', 'year', 'all', 'custom'] as Period[]).map((p) => (
             <button key={p} onClick={() => setPeriod(p)} className="px-3 py-1 rounded text-sm" style={{ background: period === p ? theme.primary : theme.surface, color: period === p ? theme.bg : theme.textMuted }}>
               {p === 'all' ? 'All' : p.charAt(0).toUpperCase() + p.slice(1)}
             </button>
@@ -119,10 +137,15 @@ export default function Dashboard() {
           <p className="text-sm" style={{ color: theme.textMuted }}>Total Balance</p>
           <p className="text-3xl font-bold" style={{ color: totalBalance >= 0 ? theme.positive : theme.negative }}>{fmt(totalBalance)}</p>
         </div>
-        {balances.map((a) => {
+        {balances.map((a, idx) => {
           const c = theme.accent[a.color % theme.accent.length];
           return (
-            <div key={a.id} className="rounded-xl p-4 flex items-center" style={{ background: c, opacity: a.hidden ? 0.4 : 1 }}>
+            <div key={a.id} draggable
+              onDragStart={() => setDragIdx(idx)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => handleDrop(idx)}
+              className="rounded-xl p-4 flex items-center cursor-grab active:cursor-grabbing"
+              style={{ background: c, opacity: a.hidden ? 0.4 : dragIdx === idx ? 0.5 : 1 }}>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium truncate" style={{ color: 'rgba(255,255,255,0.8)' }}>{a.name}</p>
                 <p className="text-lg font-semibold" style={{ color: '#fff' }}>{a.hidden ? '••••••' : fmt(a.balance)}</p>
