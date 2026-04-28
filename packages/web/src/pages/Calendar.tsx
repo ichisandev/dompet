@@ -19,6 +19,7 @@ export default function Calendar() {
     api.getTransactions({ startDate: start, endDate: end, limit: '500' }).then(res => {
       const map: Record<string, { income: number; expenses: number; items: any[] }> = {};
       for (const t of res.data) {
+        if (t.transfer) continue;
         const d = new Date(t.date).toISOString().slice(0, 10);
         if (!map[d]) map[d] = { income: 0, expenses: 0, items: [] };
         map[d].items.push(t);
