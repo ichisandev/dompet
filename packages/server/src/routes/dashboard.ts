@@ -209,3 +209,113 @@ dashboardRouter.get('/summary', async (req, res) => {
   const exp = expenses._sum.amount || 0;
   res.json({ income: inc, expenses: Math.abs(exp), net: inc + exp });
 });
+
+// Combined endpoint — returns all dashboard data in one request
+dashboardRouter.get('/all', async (req, res) => {
+  const { getCycleStartDay } = await import('./settings');
+  const day = getCycleStartDay();
+  const now = new Date();
+  const d = now.getDate();
+  const cycleStart = d >= day
+    ? new Date(now.getFullYear(), now.getMonth(), day)
+    : new Date(now.getFullYear(), now.getMonth() - 1, day);
+  const startDate = cycleStart.toISOString().slice(0, 10);
+  const endDate = now.toISOString().slice(0, 10);
+
+  const [accounts, goldPrice, rates, recentTx, allTx, dailyTx] = await Promise.all([
+    prisma.account.findMany({ where: { deletedAt: null } }),
+    getGoldPrice(),
+    getExchangeRates(),
+    prisma.transaction.findMany({
+      where: { deletedAt: null, ...hiddenFilter },
+      include: { account: true, category: true, labels: { include: { label: true } } },
+      orderBy: { date: 'desc' }, take: 10,
+    }),
+    prisma.transaction.findMany({
+      where: { deletedAt: null },
+      select: { amount: true, type: true, date: true, transfer: true, categoryId: true, accountId: true },
+      orderBy: { date: 'asc' },
+    }),
+    prisma.transaction.findMany({
+      where: { deletedAt: null, type: 'Expenses', transfer: false, date: { gte: new Date(Date.now() - 90 * 86400000) }, account: { hidden: false } },
+      select: { amount: true, date: true },
+    }),
+  ]);
+
+  // Balances — computed from allTx (no extra queries)
+  const accTotals = new Map<string, number>();
+  for (const t of allTx) {
+    accTotals.set(t.accountId, (accTotals.get(t.accountId) || 0) + t.amount);
+  }
+  const balances = accounts.map(a => {
+    const raw = a.initialBalance + (accTotals.get(a.id) || 0);
+    const isGold = a.assetType === 'gold';
+    const native = isGold ? raw * goldPrice.buyback : raw;
+    return { ...a, balance: native, convertedBalance: Math.round(convert(native, a.currency, 'IDR', rates)), ...(isGold && { grams: raw, goldPrice: goldPrice.buyback }) };
+  });
+
+  // Summary (cycle period, no transfers)
+  let income = 0, expenses = 0;
+  for (const t of allTx) {
+    if (t.transfer) continue;
+    const td = new Date(t.date);
+    if (td >= cycleStart && td <= now) {
+      if (t.type === 'Income') income += t.amount;
+      else expenses += Math.abs(t.amount);
+    }
+  }
+
+  // Cashflow (monthly, no transfers)
+  const cashBuckets = new Map<string, { income: number; expenses: number }>();
+  for (const t of allTx) {
+    if (t.transfer) continue;
+    const td = new Date(t.date);
+    const key = `${td.getFullYear()}-${String(td.getMonth() + 1).padStart(2, '0')}`;
+    if (!cashBuckets.has(key)) cashBuckets.set(key, { income: 0, expenses: 0 });
+    const b = cashBuckets.get(key)!;
+    if (t.type === 'Income') b.income += t.amount; else b.expenses += Math.abs(t.amount);
+  }
+
+  // Expense structure (cycle period)
+  const expMap = new Map<string, number>();
+  for (const t of allTx) {
+    if (t.transfer || t.type !== 'Expenses') continue;
+    const td = new Date(t.date);
+    if (td >= cycleStart && td <= now) {
+      expMap.set(t.categoryId, (expMap.get(t.categoryId) || 0) + Math.abs(t.amount));
+    }
+  }
+  const catIds = [...expMap.keys()];
+  const cats = await prisma.category.findMany({ where: { id: { in: catIds } } });
+  const catMap = new Map(cats.map(c => [c.id, c.name]));
+  const expenseStructure = [...expMap.entries()].map(([id, total]) => ({ category: catMap.get(id), categoryId: id, total })).sort((a, b) => b.total - a.total);
+
+  // Networth
+  const initialTotal = accounts.reduce((s, a) => s + a.initialBalance, 0);
+  const nwBuckets = new Map<string, number>();
+  let running = initialTotal;
+  for (const t of allTx) {
+    const td = new Date(t.date);
+    const key = `${td.getFullYear()}-${String(td.getMonth() + 1).padStart(2, '0')}`;
+    running += t.amount;
+    nwBuckets.set(key, running);
+  }
+
+  // Daily spending
+  const dayMap = new Map<string, number>();
+  for (const t of dailyTx) {
+    const key = new Date(t.date).toISOString().slice(0, 10);
+    dayMap.set(key, (dayMap.get(key) || 0) + Math.abs(t.amount));
+  }
+
+  res.json({
+    balances,
+    summary: { income, expenses: Math.abs(expenses), net: income - expenses },
+    recent: recentTx,
+    cashflow: [...cashBuckets.entries()].map(([period, data]) => ({ period, ...data })),
+    expenseStructure,
+    networth: [...nwBuckets.entries()].map(([period, balance]) => ({ period, balance: Math.round(balance) })),
+    dailySpending: [...dayMap.entries()].map(([date, total]) => ({ date, total })).sort((a, b) => a.date.localeCompare(b.date)),
+    cycleStartDay: day,
+  });
+});

@@ -59,6 +59,7 @@ export const api = {
     return request<any[]>(`/dashboard/cashflow${qs}`);
   },
   getRecent: (limit = 10) => request<any[]>(`/dashboard/recent?limit=${limit}`),
+  getDashboardAll: () => request<any>('/dashboard/all'),
   getNetworth: () => request<any[]>('/dashboard/networth'),
   getTrends: () => request<any[]>('/dashboard/trends'),
   getSavingsRate: () => request<any[]>('/dashboard/savings-rate'),

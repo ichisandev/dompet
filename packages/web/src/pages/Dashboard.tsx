@@ -52,13 +52,18 @@ export default function Dashboard() {
   const [customEnd, setCustomEnd] = useState('');
 
   useEffect(() => {
-    api.getBalances().then(setBalances);
-    api.getRecent(10).then(setRecent);
-    api.getNetworth().then(setNetworth);
+    api.getDashboardAll().then((d) => {
+      setBalances(d.balances);
+      setRecent(d.recent);
+      setNetworth(d.networth);
+      setExpenses(d.expenseStructure);
+      setCashflow(d.cashflow);
+      setSummary(d.summary);
+      setDailySpending(d.dailySpending);
+      setCycleDay(d.cycleStartDay);
+    }).catch(() => setCycleDay(1));
     api.getTrends().then(setTrends).catch(() => {});
     api.getSavingsRate().then(setSavingsRate).catch(() => {});
-    api.getDailySpending().then(setDailySpending).catch(() => {});
-    api.getCycleStartDay().then((r) => setCycleDay(r.cycleStartDay)).catch(() => setCycleDay(1));
     api.getDashboardWidgets().then((r) => setWidgets(r.widgets)).catch(() => {});
   }, []);
 
