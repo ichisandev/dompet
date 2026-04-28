@@ -9,9 +9,13 @@ import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, AreaChart, Area, X
 type Granularity = 'weekly' | 'monthly';
 type Period = 'month' | 'quarter' | 'year' | 'all' | 'custom';
 
+function toLocalDate(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function getPeriodDates(period: Period, cycleDay = 1) {
   const now = new Date();
-  const end = now.toISOString().slice(0, 10);
+  const end = toLocalDate(now);
   if (period === 'all') return {};
   if (period === 'month') {
     let start: Date;
@@ -20,12 +24,12 @@ function getPeriodDates(period: Period, cycleDay = 1) {
     } else {
       start = new Date(now.getFullYear(), now.getMonth() - 1, cycleDay);
     }
-    return { startDate: start.toISOString().slice(0, 10), endDate: end };
+    return { startDate: toLocalDate(start), endDate: end };
   }
   const start = new Date(now);
   if (period === 'quarter') start.setMonth(start.getMonth() - 3);
   else start.setFullYear(start.getFullYear() - 1);
-  return { startDate: start.toISOString().slice(0, 10), endDate: end };
+  return { startDate: toLocalDate(start), endDate: end };
 }
 
 export default function Dashboard() {
