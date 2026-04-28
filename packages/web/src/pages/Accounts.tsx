@@ -174,12 +174,12 @@ export default function Accounts() {
             <div className="flex gap-2 items-center">
               <select value={tfFrom} onChange={e => setTfFrom(e.target.value)} style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14, flex: 1 }}>
                 <option value="">From...</option>
-                {accounts.filter(a => !a.hidden).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                {accounts.map(a => <option key={a.id} value={a.id}>{a.name}{a.hidden ? ' (hidden)' : ''}</option>)}
               </select>
               <ArrowRightLeft size={18} style={{ color: theme.textFaint, flexShrink: 0 }} />
               <select value={tfTo} onChange={e => setTfTo(e.target.value)} style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14, flex: 1 }}>
                 <option value="">To...</option>
-                {accounts.filter(a => !a.hidden).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                {accounts.map(a => <option key={a.id} value={a.id}>{a.name}{a.hidden ? ' (hidden)' : ''}</option>)}
               </select>
             </div>
             <div className="flex gap-2">
