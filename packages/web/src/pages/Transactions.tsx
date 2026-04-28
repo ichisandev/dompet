@@ -20,6 +20,11 @@ export default function Transactions() {
   const [trash, setTrash] = useState<any[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkCat, setBulkCat] = useState('');
+  const [showTransfer, setShowTransfer] = useState(false);
+  const [tfFrom, setTfFrom] = useState('');
+  const [tfTo, setTfTo] = useState('');
+  const [tfAmount, setTfAmount] = useState('');
+  const [tfNote, setTfNote] = useState('');
 
   const toggleSelect = (id: string) => setSelected(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const selectAll = () => setSelected(data.data.length === selected.size ? new Set() : new Set(data.data.map(t => t.id)));
@@ -67,6 +72,7 @@ export default function Transactions() {
         <div className="flex gap-2">
           <a href={`/api/transactions/export?${new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([k, v]) => v && k !== 'page' && k !== 'limit'))).toString()}`}
             className="px-4 py-2 rounded-lg text-sm" style={{ background: theme.surface, color: theme.textMuted }} download>Export CSV</a>
+          <button onClick={() => setShowTransfer(!showTransfer)} className="px-4 py-2 rounded-lg text-sm" style={{ background: theme.surface, color: theme.textMuted }}>Transfer</button>
           <button onClick={() => setShowSplit(true)} className="px-4 py-2 rounded-lg text-sm" style={{ background: theme.surface, color: theme.textMuted }}>Split</button>
           <button onClick={() => { setEditing(null); setShowForm(true); }} className="px-4 py-2 rounded-lg text-sm font-semibold" style={{ background: theme.primary, color: theme.bg }}>+ Add</button>
         </div>
@@ -96,6 +102,28 @@ export default function Transactions() {
         </select>
         <input type="text" placeholder="Search notes..." value={filters.search || ''} onChange={(e) => setFilter('search', e.target.value)} style={sel} />
       </div>
+
+      {showTransfer && (
+        <form onSubmit={async (e) => {
+          e.preventDefault();
+          if (!tfFrom || !tfTo || !tfAmount || tfFrom === tfTo) return;
+          await api.createTransfer({ fromAccountId: tfFrom, toAccountId: tfTo, amount: parseFloat(tfAmount), note: tfNote });
+          setTfAmount(''); setTfNote(''); setShowTransfer(false); load();
+        }} className="rounded-xl p-4 flex gap-2 items-end flex-wrap" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+          <select value={tfFrom} onChange={e => setTfFrom(e.target.value)} style={sel}>
+            <option value="">From...</option>
+            {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+          <span style={{ color: theme.textFaint }}>→</span>
+          <select value={tfTo} onChange={e => setTfTo(e.target.value)} style={sel}>
+            <option value="">To...</option>
+            {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+          <input type="number" value={tfAmount} onChange={e => setTfAmount(e.target.value)} placeholder="Amount" style={{ ...sel, width: 120 }} />
+          <input type="text" value={tfNote} onChange={e => setTfNote(e.target.value)} placeholder="Note" style={{ ...sel, width: 120 }} />
+          <button type="submit" className="px-4 py-1.5 rounded-lg text-sm font-semibold" style={{ background: theme.primary, color: theme.bg }}>Transfer</button>
+        </form>
+      )}
 
       {selected.size > 0 && (
         <div className="flex items-center gap-2 p-3 rounded-xl" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
