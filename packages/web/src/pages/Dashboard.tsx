@@ -42,8 +42,8 @@ export default function Dashboard() {
   const [savingsRate, setSavingsRate] = useState<any[]>([]);
   const [dailySpending, setDailySpending] = useState<any[]>([]);
   const [granularity, setGranularity] = useState<Granularity>('monthly');
-  const [period, setPeriod] = useState<Period>('year');
-  const [cycleDay, setCycleDay] = useState(1);
+  const [period, setPeriod] = useState<Period>('month');
+  const [cycleDay, setCycleDay] = useState<number | null>(null);
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
 
@@ -54,14 +54,15 @@ export default function Dashboard() {
     api.getTrends().then(setTrends).catch(() => {});
     api.getSavingsRate().then(setSavingsRate).catch(() => {});
     api.getDailySpending().then(setDailySpending).catch(() => {});
-    api.getCycleStartDay().then((r) => setCycleDay(r.cycleStartDay)).catch(() => {});
+    api.getCycleStartDay().then((r) => setCycleDay(r.cycleStartDay)).catch(() => setCycleDay(1));
     api.getDashboardWidgets().then((r) => setWidgets(r.widgets)).catch(() => {});
   }, []);
 
   useEffect(() => {
+    if (cycleDay === null) return; // wait for cycle day to load
     const params = period === 'custom'
       ? { ...(customStart && { startDate: customStart }), ...(customEnd && { endDate: customEnd }), granularity }
-      : { ...getPeriodDates(period, cycleDay), granularity };
+      : { ...getPeriodDates(period, cycleDay || 1), granularity };
     api.getExpenseStructure(params as any).then(setExpenses);
     api.getCashflow(params as any).then(setCashflow);
     api.getSummary(params as any).then(setSummary);
@@ -74,7 +75,7 @@ export default function Dashboard() {
     api.getBalances().then(setBalances);
     const params = period === 'custom'
       ? { ...(customStart && { startDate: customStart }), ...(customEnd && { endDate: customEnd }), granularity }
-      : { ...getPeriodDates(period, cycleDay), granularity };
+      : { ...getPeriodDates(period, cycleDay || 1), granularity };
     api.getExpenseStructure(params as any).then(setExpenses);
     api.getCashflow(params as any).then(setCashflow);
     api.getSummary(params as any).then(setSummary);
