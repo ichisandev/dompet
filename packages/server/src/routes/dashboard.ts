@@ -133,10 +133,15 @@ dashboardRouter.get('/savings-rate', async (_req, res) => {
 });
 
 dashboardRouter.get('/trends', async (_req, res) => {
+  const { getCycleStartDay } = await import('./settings');
+  const day = getCycleStartDay();
   const now = new Date();
-  const thisStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const lastStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const lastEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+  const d = now.getDate();
+  const thisStart = d >= day
+    ? new Date(now.getFullYear(), now.getMonth(), day)
+    : new Date(now.getFullYear(), now.getMonth() - 1, day);
+  const lastStart = new Date(thisStart.getFullYear(), thisStart.getMonth() - 1, day);
+  const lastEnd = new Date(thisStart.getTime() - 1);
 
   const [thisMonth, lastMonth] = await Promise.all([
     prisma.transaction.groupBy({
