@@ -45,19 +45,16 @@ function Shell() {
   const { theme } = useTheme();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const toggle = (label: string) => setCollapsed(c => ({ ...c, [label]: !c[label] }));
 
   // Auto-expand group containing active route
   const activeGroup = navGroups.find(g => g.items.some(i => i.to === location.pathname));
 
-  return (
-    <div className="flex h-screen" style={{ background: theme.bg, color: theme.text }}>
-      <nav className="w-52 flex flex-col p-3 gap-0.5 shrink-0 overflow-y-auto" style={{ background: theme.surface, borderRight: `1px solid ${theme.border}` }}>
-        <h1 className="text-lg font-bold mb-4 px-3" style={{ color: theme.primary }}>
-          <Wallet size={18} className="inline mr-2" />Dompet
-        </h1>
-        {navGroups.map((group, gi) => {
+  const sidebar = (
+    <>
+      {navGroups.map((group, gi) => {
           const isCollapsed = group.label ? (collapsed[group.label] ?? false) : false;
           const isActive = group === activeGroup;
           return (
@@ -88,8 +85,37 @@ function Shell() {
             </div>
           );
         })}
+      </>
+    );
+
+  return (
+    <div className="flex h-screen" style={{ background: theme.bg, color: theme.text }}>
+      {/* Desktop sidebar */}
+      <nav className="hidden md:flex w-52 flex-col p-3 gap-0.5 shrink-0 overflow-y-auto" style={{ background: theme.surface, borderRight: `1px solid ${theme.border}` }}>
+        <h1 className="text-lg font-bold mb-4 px-3" style={{ color: theme.primary }}>
+          <Wallet size={18} className="inline mr-2" />Dompet
+        </h1>
+        {sidebar}
       </nav>
-      <main className="flex-1 overflow-y-auto p-6">
+
+      {/* Mobile header + overlay */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="md:hidden flex items-center gap-3 p-3 shrink-0" style={{ background: theme.surface, borderBottom: `1px solid ${theme.border}` }}>
+          <button onClick={() => setMobileOpen(!mobileOpen)} style={{ color: theme.textMuted }}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+          </button>
+          <span className="font-bold" style={{ color: theme.primary }}>Dompet</span>
+        </div>
+        {mobileOpen && (
+          <div className="md:hidden absolute inset-0 z-50 flex" onClick={() => setMobileOpen(false)}>
+            <nav className="w-64 h-full p-3 overflow-y-auto" style={{ background: theme.surface }} onClick={e => e.stopPropagation()}>
+              <h1 className="text-lg font-bold mb-4 px-3" style={{ color: theme.primary }}>Dompet</h1>
+              <div onClick={() => setMobileOpen(false)}>{sidebar}</div>
+            </nav>
+            <div className="flex-1" style={{ background: 'rgba(0,0,0,0.5)' }} />
+          </div>
+        )}
+        <main className="flex-1 overflow-y-auto p-4 md:p-6">
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/transactions" element={<Transactions />} />
@@ -106,6 +132,7 @@ function Shell() {
           <Route path="/settings" element={<Settings />} />
         </Routes>
       </main>
+      </div>
     </div>
   );
 }
