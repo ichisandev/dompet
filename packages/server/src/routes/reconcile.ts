@@ -44,6 +44,7 @@ reconcileRouter.post('/', async (req, res) => {
               type: adjustmentAmount > 0 ? 'Income' : 'Expenses',
               note: `Balance reconciliation adjustment`,
               date: new Date(),
+              transfer: true,
             },
           }),
         ]
