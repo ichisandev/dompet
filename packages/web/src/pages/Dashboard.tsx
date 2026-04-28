@@ -231,7 +231,7 @@ export default function Dashboard() {
           <h3 className="font-semibold mb-4">Top Spending Categories</h3>
           <ResponsiveContainer width="100%" height={Math.min(expenses.length * 35 + 20, 350)}>
             <BarChart data={expenses.slice(0, 10)} layout="vertical">
-              <XAxis type="number" tick={{ fill: theme.textMuted, fontSize: 11 }} tickFormatter={(v) => `${(v / 1e6).toFixed(1)}M`} />
+              <XAxis type="number" tick={{ fill: theme.textMuted, fontSize: 11 }} tickFormatter={(v) => v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(0)}K` : `${v}`} />
               <YAxis type="category" dataKey="category" tick={{ fill: theme.textMuted, fontSize: 11 }} width={120} />
               <Tooltip formatter={(v: number) => fmt(v)} contentStyle={{ background: theme.surface, border: `1px solid ${theme.border}`, color: theme.text }} />
               <Bar dataKey="total" fill={theme.negative} radius={[0, 4, 4, 0]} />
