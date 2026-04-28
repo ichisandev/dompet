@@ -117,7 +117,7 @@ fn draw_dashboard(f: &mut Frame, app: &App, area: Rect, t: &Theme) {
     let sec = app.dash_section;
     // Active section expands, others collapse to title-only
     let constraints: Vec<Constraint> = (0..5).map(|i| {
-        if i == sec { Constraint::Min(6) } else { Constraint::Length(3) }
+        if i == sec { Constraint::Percentage(50) } else { Constraint::Length(3) }
     }).collect();
 
     let chunks = Layout::default()
