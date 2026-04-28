@@ -3,7 +3,7 @@ import { api } from '../lib/api';
 import { formatDate } from '../lib/utils';
 import { useTheme } from '../lib/theme';
 import { useCurrency } from '../lib/currency';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, ChevronUp, ChevronDown } from 'lucide-react';
 import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 type Granularity = 'weekly' | 'monthly';
@@ -84,17 +84,13 @@ export default function Dashboard() {
 
   const totalBalance = balances.filter((a) => !a.hidden).reduce((s, a) => s + (a.convertedBalance ?? a.balance), 0);
 
-  const [dragIdx, setDragIdx] = useState<number | null>(null);
-
-  const handleDrop = async (targetIdx: number) => {
-    if (dragIdx === null || dragIdx === targetIdx) return;
-    const ids = balances.map(a => a.id);
-    const [moved] = ids.splice(dragIdx, 1);
-    ids.splice(targetIdx, 0, moved);
+  const moveAccount = async (idx: number, dir: -1 | 1) => {
+    const ids = balances.map((a: any) => a.id);
+    const target = idx + dir;
+    if (target < 0 || target >= ids.length) return;
+    [ids[idx], ids[target]] = [ids[target], ids[idx]];
     await api.reorderAccounts(ids);
-    // Reload dashboard
     api.getDashboardAll().then((d: any) => { setBalances(d.balances); });
-    setDragIdx(null);
   };
 
   const toggleHidden = async (a: any) => {
@@ -140,18 +136,17 @@ export default function Dashboard() {
         {balances.map((a, idx) => {
           const c = theme.accent[a.color % theme.accent.length];
           return (
-            <div key={a.id} draggable
-              onDragStart={() => setDragIdx(idx)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={() => handleDrop(idx)}
-              className="rounded-xl p-4 flex items-center cursor-grab active:cursor-grabbing"
-              style={{ background: c, opacity: a.hidden ? 0.4 : dragIdx === idx ? 0.5 : 1 }}>
+            <div key={a.id} className="rounded-xl p-4 flex items-center" style={{ background: c, opacity: a.hidden ? 0.4 : 1 }}>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium truncate" style={{ color: 'rgba(255,255,255,0.8)' }}>{a.name}</p>
                 <p className="text-lg font-semibold" style={{ color: '#fff' }}>{a.hidden ? '••••••' : fmt(a.balance)}</p>
                 {!a.hidden && a.grams != null && <p className="text-xs" style={{ color: 'rgba(255,255,255,0.6)' }}>{a.grams}g</p>}
               </div>
-              <button onClick={() => toggleHidden(a)} className="ml-2"
+              <div className="flex flex-col gap-0.5 ml-1">
+                <button onClick={() => moveAccount(idx, -1)} style={{ color: 'rgba(255,255,255,0.5)' }}><ChevronUp size={14} /></button>
+                <button onClick={() => moveAccount(idx, 1)} style={{ color: 'rgba(255,255,255,0.5)' }}><ChevronDown size={14} /></button>
+              </div>
+              <button onClick={() => toggleHidden(a)} className="ml-1"
                 style={{ color: 'rgba(255,255,255,0.6)' }} title={a.hidden ? 'Show' : 'Hide'}>
                 {a.hidden ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
