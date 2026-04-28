@@ -109,12 +109,12 @@ export default function Settings() {
             Day of the month when your budget and dashboard cycle begins (e.g. your payday).
           </p>
           <select
-            value={cycleDay}
+            value={String(cycleDay)}
             onChange={(e) => saveCycleDay(parseInt(e.target.value))}
             style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: '8px 12px', fontSize: 14 }}
           >
             {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
-              <option key={d} value={d}>{d}{d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'} of each month</option>
+              <option key={d} value={String(d)}>{d}{d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'} of each month</option>
             ))}
           </select>
         </div>
