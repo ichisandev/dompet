@@ -120,4 +120,29 @@ export const api = {
   // Import
   importTransactions: (data: { rows: string[][]; mapping: Record<string, number> }) =>
     request<{ imported: number; total: number }>('/import', { method: 'POST', body: JSON.stringify(data) }),
+
+  // OCR
+  scanHistory: async (file: File) => {
+    const form = new FormData();
+    form.append('image', file);
+    const headers: Record<string, string> = {};
+    if (TOKEN) headers['Authorization'] = `Bearer ${TOKEN}`;
+    const res = await fetch(`${BASE}/ocr/scan-history`, { method: 'POST', headers, body: form });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json() as Promise<{ transactions: any[]; rawText?: string; method: string }>;
+  },
+  scanReceipt: async (file: File) => {
+    const form = new FormData();
+    form.append('image', file);
+    const headers: Record<string, string> = {};
+    if (TOKEN) headers['Authorization'] = `Bearer ${TOKEN}`;
+    const res = await fetch(`${BASE}/ocr/scan-receipt`, { method: 'POST', headers, body: form });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json() as Promise<{ transaction: any; rawText?: string; method: string }>;
+  },
+
+  // LLM settings
+  getLlmConfig: () => request<{ url: string; model: string; hasKey: boolean }>('/settings/llm'),
+  setLlmConfig: (data: { url?: string; apiKey?: string; model?: string }) =>
+    request<any>('/settings/llm', { method: 'PUT', body: JSON.stringify(data) }),
 };

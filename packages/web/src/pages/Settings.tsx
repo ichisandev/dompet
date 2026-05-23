@@ -12,6 +12,10 @@ export default function Settings() {
   const [apiUrl, setApiUrl] = useState(localStorage.getItem('dompet-api-url') || '');
   const [authToken, setAuthToken] = useState(localStorage.getItem('dompet-auth-token') || '');
   const [widgets, setWidgets] = useState<string[]>(['summary', 'accounts', 'expenses', 'cashflow', 'networth', 'recent']);
+  const [llmUrl, setLlmUrl] = useState('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
+  const [llmApiKey, setLlmApiKey] = useState('');
+  const [llmModel, setLlmModel] = useState('gemini-2.5-flash');
+  const [llmHasKey, setLlmHasKey] = useState(false);
   const allWidgets = [
     { id: 'summary', label: 'Income/Expenses/Net' },
     { id: 'accounts', label: 'Account Balances' },
@@ -24,6 +28,7 @@ export default function Settings() {
     api.getCycleStartDay().then((r) => setCycleDay(r.cycleStartDay)).catch(() => {});
     api.getCurrency().then((r) => { setCurrency(r.currency); setLocale(r.locale); }).catch(() => {});
     api.getDashboardWidgets().then((r) => setWidgets(r.widgets)).catch(() => {});
+    api.getLlmConfig().then((r) => { setLlmUrl(r.url); setLlmModel(r.model); setLlmHasKey(r.hasKey); }).catch(() => {});
   }, []);
 
   const saveCycleDay = async (day: number) => {
@@ -146,6 +151,26 @@ export default function Settings() {
               <span className="text-sm">{w.label}</span>
             </label>
           ))}
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="font-semibold" style={{ color: theme.textMuted }}>OCR / LLM Vision (optional)</h3>
+        <div className="rounded-xl p-4 space-y-3" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
+          <p className="text-xs" style={{ color: theme.textFaint }}>Configure a Gemini API key for OCR vision parsing. Get one free at <a href="https://aistudio.google.com/apikey" target="_blank" style={{ color: theme.primary }}>aistudio.google.com</a>. Without this, Tesseract.js is used as fallback.</p>
+          <label className="block space-y-1">
+            <span className="text-xs" style={{ color: theme.textFaint }}>API URL</span>
+            <input value={llmUrl} onChange={e => setLlmUrl(e.target.value)} className="w-full px-3 py-1.5 rounded-lg text-sm" style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}` }} />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs" style={{ color: theme.textFaint }}>API Key {llmHasKey && '(saved ✓)'}</span>
+            <input type="password" value={llmApiKey} onChange={e => setLlmApiKey(e.target.value)} placeholder={llmHasKey ? '••••••••' : ''} className="w-full px-3 py-1.5 rounded-lg text-sm" style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}` }} />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs" style={{ color: theme.textFaint }}>Model</span>
+            <input value={llmModel} onChange={e => setLlmModel(e.target.value)} className="w-full px-3 py-1.5 rounded-lg text-sm" style={{ background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}` }} />
+          </label>
+          <button onClick={async () => { await api.setLlmConfig({ url: llmUrl, apiKey: llmApiKey || undefined, model: llmModel }); setLlmHasKey(!!llmApiKey || llmHasKey); }} className="px-4 py-1.5 rounded-lg text-sm font-medium" style={{ background: theme.primary, color: theme.bg }}>Save LLM Config</button>
         </div>
       </div>
 

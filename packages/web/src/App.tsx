@@ -12,10 +12,11 @@ import Recurring from './pages/Recurring';
 import Goals from './pages/Goals';
 import Payees from './pages/Payees';
 import Import from './pages/Import';
+import Scan from './pages/Scan';
 import Categories from './pages/Categories';
 import Labels from './pages/Labels';
 import Settings from './pages/Settings';
-import { LayoutDashboard, ArrowLeftRight, Wallet, Scale, PiggyBank, Settings as SettingsIcon, Repeat, Tag, Bookmark, Target, Users, Upload, ChevronDown, ChevronRight, CalendarDays } from 'lucide-react';
+import { LayoutDashboard, ArrowLeftRight, Wallet, Scale, PiggyBank, Settings as SettingsIcon, Repeat, Tag, Bookmark, Target, Users, Upload, ChevronDown, ChevronRight, CalendarDays, ScanLine } from 'lucide-react';
 
 const navGroups = [
   { items: [
@@ -37,6 +38,7 @@ const navGroups = [
   { label: 'Tools', items: [
     { to: '/reconcile', label: 'Reconcile', icon: Scale },
     { to: '/import', label: 'Import', icon: Upload },
+    { to: '/scan', label: 'Scan', icon: ScanLine },
     { to: '/settings', label: 'Settings', icon: SettingsIcon },
   ]},
 ];
@@ -129,6 +131,7 @@ function Shell() {
           <Route path="/goals" element={<Goals />} />
           <Route path="/reconcile" element={<Reconcile />} />
           <Route path="/import" element={<Import />} />
+          <Route path="/scan" element={<Scan />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>
       </main>

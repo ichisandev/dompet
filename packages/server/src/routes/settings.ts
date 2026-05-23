@@ -14,6 +14,9 @@ interface Settings {
   currency: string;
   locale: string;
   dashboardWidgets: string[];
+  llmUrl?: string;
+  llmApiKey?: string;
+  llmModel?: string;
 }
 
 function load(): Settings {
@@ -109,4 +112,18 @@ export function getPushTokens() { return pushTokens; }
 settingsRouter.get('/exchange-rates', async (_req, res) => {
   const rates = await getExchangeRates();
   res.json({ base: 'USD', rates });
+});
+
+// LLM config for OCR
+settingsRouter.get('/llm', (_req, res) => {
+  res.json({ url: settings.llmUrl || 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: settings.llmModel || 'gemini-2.5-flash', hasKey: !!settings.llmApiKey });
+});
+
+settingsRouter.put('/llm', (req, res) => {
+  const { url, apiKey, model } = req.body;
+  if (url !== undefined) settings.llmUrl = url;
+  if (apiKey !== undefined) settings.llmApiKey = apiKey;
+  if (model !== undefined) settings.llmModel = model;
+  save(settings);
+  res.json({ url: settings.llmUrl, model: settings.llmModel, hasKey: !!settings.llmApiKey });
 });
