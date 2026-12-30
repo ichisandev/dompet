@@ -1,12 +1,15 @@
 import { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { getApiUrl, setApiUrl } from '../../lib/sync';
+import { ledgerTheme as t } from '../../lib/theme';
 
 export default function SettingsScreen() {
   const [url, setUrl] = useState('');
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => { getApiUrl().then(setUrl); }, []);
+  useEffect(() => {
+    getApiUrl().then(setUrl);
+  }, []);
 
   const save = async () => {
     await setApiUrl(url.trim());
@@ -19,9 +22,12 @@ export default function SettingsScreen() {
       const base = url.trim().replace(/\/api$/, '');
       const res = await fetch(`${base}/health`);
       const data = await res.json();
-      Alert.alert('Connection', data.status === 'ok' ? '✅ Connected!' : '❌ Server error');
+      Alert.alert(
+        'Connection',
+        data.status === 'ok' ? 'Connected to server' : 'Server returned an error'
+      );
     } catch {
-      Alert.alert('Connection', '❌ Cannot reach server');
+      Alert.alert('Connection', 'Could not reach server');
     }
   };
 
@@ -33,34 +39,57 @@ export default function SettingsScreen() {
         value={url}
         onChangeText={setUrl}
         placeholder="http://192.168.1.100:3000/api"
-        placeholderTextColor="#666"
+        placeholderTextColor={t.textMuted}
         autoCapitalize="none"
         autoCorrect={false}
       />
       <View style={s.row}>
         <TouchableOpacity style={s.btn} onPress={save}>
-          <Text style={s.btnText}>{saved ? '✓ Saved' : 'Save'}</Text>
+          <Text style={s.btnText}>{saved ? 'Saved' : 'Save'}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[s.btn, s.btnSecondary]} onPress={testConnection}>
-          <Text style={s.btnTextSecondary}>Test Connection</Text>
+          <Text style={s.btnTextSecondary}>Test connection</Text>
         </TouchableOpacity>
       </View>
 
-      <Text style={[s.label, { marginTop: 30 }]}>About</Text>
-      <Text style={s.hint}>Dompet — Self-hosted personal finance manager</Text>
-      <Text style={s.hint}>Set the URL to your Dompet server, then go to Sync to pull your data.</Text>
+      <Text style={[s.label, { marginTop: 32 }]}>About</Text>
+      <Text style={s.hint}>Dompet — self-hosted personal finance ledger</Text>
+      <Text style={s.hint}>
+        Set your server URL above, then open Sync to pull your accounts and entries.
+      </Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#111', padding: 20 },
-  label: { color: '#888', fontSize: 12, marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 },
-  input: { backgroundColor: '#222', color: '#fff', padding: 14, borderRadius: 10, fontSize: 16, borderWidth: 1, borderColor: '#333' },
-  row: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  btn: { backgroundColor: '#3b82f6', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 10, flex: 1, alignItems: 'center' },
-  btnText: { color: '#fff', fontWeight: '600' },
-  btnSecondary: { backgroundColor: '#222', borderWidth: 1, borderColor: '#333' },
-  btnTextSecondary: { color: '#888', fontWeight: '600' },
-  hint: { color: '#555', fontSize: 13, marginTop: 4 },
+  container: { flex: 1, backgroundColor: t.bg, padding: 20 },
+  label: { color: t.textSecondary, fontSize: 13, marginBottom: 8 },
+  input: {
+    backgroundColor: t.surface,
+    color: t.text,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: 8,
+    fontSize: 15,
+    fontFamily: t.monoFont,
+    borderWidth: 1,
+    borderColor: t.border,
+  },
+  row: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  btn: {
+    backgroundColor: t.buttonBg,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    flex: 1,
+    alignItems: 'center',
+  },
+  btnText: { color: t.buttonText, fontWeight: '500', fontSize: 14 },
+  btnSecondary: {
+    backgroundColor: t.raised,
+    borderWidth: 1,
+    borderColor: t.border,
+  },
+  btnTextSecondary: { color: t.text, fontWeight: '500', fontSize: 14 },
+  hint: { color: t.textMuted, fontSize: 13, marginTop: 4, lineHeight: 20 },
 });
