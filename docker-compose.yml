@@ -1,15 +1,14 @@
 services:
   dompet:
     build: .
+    container_name: dompet
     ports:
       - "3000:3000"
     environment:
       - DATABASE_URL=file:/app/data/dompet.db
       - PORT=3000
-      # - AUTH_TOKEN=your-secret-token
     volumes:
-      - dompet_data:/app/data
+      - ./packages/server/prisma:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
-
-volumes:
-  dompet_data:
