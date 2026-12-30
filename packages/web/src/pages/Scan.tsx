@@ -1,12 +1,22 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { api } from '../lib/api';
 import { useTheme } from '../lib/theme';
-import { Camera, Receipt, Loader2, Check, X, Edit2 } from 'lucide-react';
+import { useCurrency } from '../lib/currency';
+import { InlineNotice, PageHeader } from '../components/ui';
+import { Camera, Receipt, Loader2, Check, X, Pencil, Image as ImageIcon } from 'lucide-react';
 
-type ParsedTx = { date: string; amount: number; type: string; note: string; payee: string; duplicate?: boolean };
+type ParsedTx = {
+  date: string;
+  amount: number;
+  type: string;
+  note: string;
+  payee: string;
+  duplicate?: boolean;
+};
 
 export default function Scan() {
   const { theme } = useTheme();
+  const { format: fmt } = useCurrency();
   const [mode, setMode] = useState<'history' | 'receipt'>('history');
   const [loading, setLoading] = useState(false);
   const [transactions, setTransactions] = useState<ParsedTx[]>([]);
@@ -16,12 +26,13 @@ export default function Scan() {
   const [selectedAccount, setSelectedAccount] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [result, setResult] = useState<{ imported: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const loadMeta = async () => {
     const [a, c] = await Promise.all([api.getAccounts(), api.getCategories()]);
-    setAccounts(a); setCategories(c);
+    setAccounts(a);
+    setCategories(c);
     if (a.length) setSelectedAccount(a[0].id);
     if (c.length) setSelectedCategory(c[0].id);
   };
@@ -29,127 +40,340 @@ export default function Scan() {
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setLoading(true); setResult(null); setTransactions([]);
+    setLoading(true);
+    setResult(null);
+    setError(null);
+    setTransactions([]);
     try {
       if (!accounts.length) await loadMeta();
       if (mode === 'history') {
         const r = await api.scanHistory(file);
-        setTransactions(r.transactions); setMethod(r.method);
+        setTransactions(r.transactions);
+        setMethod(r.method);
       } else {
         const r = await api.scanReceipt(file);
-        if (r.transaction) { setTransactions([r.transaction]); setMethod(r.method); }
+        if (r.transaction) {
+          setTransactions([r.transaction]);
+          setMethod(r.method);
+        }
       }
-    } catch (err: any) { alert(err.message); }
+    } catch (err: any) {
+      setError(err.message || 'Could not parse image');
+    }
     setLoading(false);
   };
 
-  const remove = (i: number) => setTransactions(t => t.filter((_, j) => j !== i));
+  const remove = (i: number) => setTransactions((t) => t.filter((_, j) => j !== i));
 
   const update = (i: number, field: keyof ParsedTx, value: string | number) => {
-    setTransactions(t => t.map((tx, j) => j === i ? { ...tx, [field]: value } : tx));
+    setTransactions((t) => t.map((tx, j) => (j === i ? { ...tx, [field]: value } : tx)));
   };
 
   const importAll = async () => {
-    if (!selectedAccount || !selectedCategory) { alert('Select account and category'); return; }
+    if (!selectedAccount || !selectedCategory) {
+      setError('Select an account and default category');
+      return;
+    }
     setLoading(true);
+    setError(null);
     let imported = 0;
     for (const tx of transactions) {
       try {
         await api.createTransaction({
-          accountId: selectedAccount, categoryId: selectedCategory,
-          amount: tx.amount, type: tx.type, date: tx.date, note: tx.note, payee: tx.payee,
+          accountId: selectedAccount,
+          categoryId: selectedCategory,
+          amount: tx.amount,
+          type: tx.type,
+          date: tx.date,
+          note: tx.note,
+          payee: tx.payee,
         });
         imported++;
       } catch {}
     }
-    setResult({ imported }); setTransactions([]); setLoading(false);
+    setResult({ imported });
+    setTransactions([]);
+    setLoading(false);
   };
-
-  const sel = { background: theme.surfaceHover, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 6, padding: '6px 10px', fontSize: 13 };
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">Scan</h2>
+      <PageHeader
+        title="Scan"
+        subtitle="Extract transactions from e-wallet history screenshots or paper receipts"
+      />
+
+      {error && <InlineNotice tone="warn" message={error} onDismiss={() => setError(null)} />}
 
       {/* Mode toggle */}
-      <div className="flex gap-2">
-        {[{ id: 'history' as const, label: 'E-Wallet History', icon: Camera }, { id: 'receipt' as const, label: 'Single Receipt', icon: Receipt }].map(m => (
-          <button key={m.id} onClick={() => { setMode(m.id); setTransactions([]); setResult(null); }}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-            style={{ background: mode === m.id ? theme.primary : theme.surface, color: mode === m.id ? theme.bg : theme.textMuted, border: `1px solid ${theme.border}` }}>
-            <m.icon size={16} />{m.label}
-          </button>
-        ))}
+      <div
+        className="inline-flex p-1 rounded-[10px] gap-1"
+        style={{ background: theme.surface, border: `1px solid ${theme.border}` }}
+      >
+        {[
+          { id: 'history' as const, label: 'E-wallet history', icon: Camera },
+          { id: 'receipt' as const, label: 'Single receipt', icon: Receipt },
+        ].map((m) => {
+          const active = mode === m.id;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => {
+                setMode(m.id);
+                setTransactions([]);
+                setResult(null);
+                setError(null);
+              }}
+              className="flex items-center gap-2 h-8 px-3 rounded-[6px] text-sm cursor-pointer transition-colors"
+              style={{
+                background: active ? theme.surfaceHover : 'transparent',
+                color: active ? theme.text : theme.textMuted,
+                fontWeight: active ? 500 : 400,
+                border: `1px solid ${active ? theme.border : 'transparent'}`,
+              }}
+            >
+              <m.icon
+                size={16}
+                strokeWidth={1.5}
+                style={{ color: active ? theme.text : theme.textFaint }}
+              />
+              <span>{m.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Upload */}
-      <div className="rounded-xl p-6" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
-        <p className="text-sm mb-3" style={{ color: theme.textMuted }}>
-          {mode === 'history' ? 'Upload a screenshot of your e-wallet transaction history (GoPay, OVO, Dana, ShopeePay, etc.)' : 'Upload a photo of a receipt or payment confirmation'}
+      <div className="ui-card space-y-4">
+        <p className="text-sm" style={{ color: theme.textMuted }}>
+          {mode === 'history'
+            ? 'Upload a screenshot of your e-wallet transaction history (GoPay, OVO, Dana, ShopeePay)'
+            : 'Upload a photo of a thermal receipt or payment confirmation'}
         </p>
-        <label className="flex items-center gap-3 cursor-pointer">
-          {loading ? <Loader2 size={20} className="animate-spin" style={{ color: theme.primary }} /> : <Camera size={20} style={{ color: theme.primary }} />}
-          <span style={{ color: theme.textMuted }}>{loading ? 'Processing...' : 'Choose image...'}</span>
-          <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={handleFile} className="hidden" disabled={loading} />
-        </label>
-        {method && <p className="text-xs mt-2" style={{ color: theme.textFaint }}>Parsed via: {method}</p>}
+        <div className="flex flex-wrap gap-3">
+          <label
+            className="ui-btn ui-btn-primary flex-1 min-w-[160px]"
+            style={{ opacity: loading ? 0.5 : 1, height: 40 }}
+          >
+            {loading ? (
+              <Loader2 size={16} strokeWidth={1.5} className="animate-spin" />
+            ) : (
+              <Camera size={16} strokeWidth={1.5} />
+            )}
+            <span>{loading ? 'Processing' : 'Take photo'}</span>
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handleFile}
+              className="hidden"
+              disabled={loading}
+            />
+          </label>
+          <label
+            className="ui-btn ui-btn-secondary flex-1 min-w-[160px]"
+            style={{ opacity: loading ? 0.5 : 1, height: 40 }}
+          >
+            <ImageIcon size={16} strokeWidth={1.5} style={{ color: theme.textMuted }} />
+            <span>From gallery</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleFile}
+              className="hidden"
+              disabled={loading}
+            />
+          </label>
+        </div>
+        {method && (
+          <p className="text-xs num" style={{ color: theme.textFaint }}>
+            Parsed via {method}
+          </p>
+        )}
       </div>
 
       {/* Results */}
       {transactions.length > 0 && (
         <>
-          <div className="rounded-xl p-4 space-y-3" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
-            <p className="font-semibold text-sm" style={{ color: theme.textMuted }}>
-              {transactions.length} transaction{transactions.length > 1 ? 's' : ''} detected — review and edit before importing
+          <div className="ui-card space-y-4">
+            <p className="text-sm font-medium" style={{ color: theme.text }}>
+              {transactions.length} transaction{transactions.length > 1 ? 's' : ''} detected —
+              review before importing
             </p>
-            <div className="flex gap-3 flex-wrap">
-              <label className="space-y-1">
-                <span className="text-xs" style={{ color: theme.textFaint }}>Account</span>
-                <select value={selectedAccount} onChange={e => setSelectedAccount(e.target.value)} style={sel}>
-                  {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+            <div className="flex flex-wrap gap-3">
+              <label className="space-y-1.5">
+                <span className="text-xs block" style={{ color: theme.textFaint }}>
+                  Account
+                </span>
+                <select
+                  value={selectedAccount}
+                  onChange={(e) => setSelectedAccount(e.target.value)}
+                  className="ui-input"
+                >
+                  {accounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
                 </select>
               </label>
-              <label className="space-y-1">
-                <span className="text-xs" style={{ color: theme.textFaint }}>Default Category</span>
-                <select value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)} style={sel}>
-                  {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              <label className="space-y-1.5">
+                <span className="text-xs block" style={{ color: theme.textFaint }}>
+                  Default category
+                </span>
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  className="ui-input"
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
                 </select>
               </label>
             </div>
           </div>
 
-          <div className="rounded-xl overflow-hidden" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
-            <table className="w-full text-sm">
-              <thead><tr>
-                {['Date', 'Amount', 'Type', 'Note', 'Payee', ''].map(h => (
-                  <th key={h} className="p-2 text-left text-xs" style={{ color: theme.textMuted }}>{h}</th>
-                ))}
-              </tr></thead>
+          <div
+            className="rounded-[12px] overflow-x-auto"
+            style={{ background: theme.surface, border: `1px solid ${theme.border}` }}
+          >
+            <table className="w-full text-sm border-collapse">
+              <thead>
+                <tr
+                  className="text-xs font-normal"
+                  style={{ borderBottom: `1px solid ${theme.border}`, color: theme.textFaint }}
+                >
+                  <th className="py-3 px-4 text-left font-normal">Date</th>
+                  <th className="py-3 px-4 text-right font-normal">Amount</th>
+                  <th className="py-3 px-4 text-left font-normal">Type</th>
+                  <th className="py-3 px-4 text-left font-normal">Note</th>
+                  <th className="py-3 px-4 text-left font-normal">Payee</th>
+                  <th className="py-3 px-4 w-20"></th>
+                </tr>
+              </thead>
               <tbody>
                 {transactions.map((tx, i) => (
-                  <tr key={i} style={{ borderTop: `1px solid ${theme.border}`, opacity: tx.duplicate ? 0.5 : 1 }}>
+                  <tr
+                    key={i}
+                    style={{
+                      borderBottom: i < transactions.length - 1 ? `1px solid ${theme.border}` : 'none',
+                      opacity: tx.duplicate ? 0.55 : 1,
+                    }}
+                  >
                     {editing === i ? (
                       <>
-                        <td className="p-2"><input value={tx.date} onChange={e => update(i, 'date', e.target.value)} className="w-24 px-1 rounded" style={{ background: theme.surfaceHover, color: theme.text }} /></td>
-                        <td className="p-2"><input type="number" value={tx.amount} onChange={e => update(i, 'amount', +e.target.value)} className="w-24 px-1 rounded" style={{ background: theme.surfaceHover, color: theme.text }} /></td>
-                        <td className="p-2"><select value={tx.type} onChange={e => update(i, 'type', e.target.value)} style={{ ...sel, padding: '2px 6px' }}><option>Expenses</option><option>Income</option></select></td>
-                        <td className="p-2"><input value={tx.note} onChange={e => update(i, 'note', e.target.value)} className="w-full px-1 rounded" style={{ background: theme.surfaceHover, color: theme.text }} /></td>
-                        <td className="p-2"><input value={tx.payee} onChange={e => update(i, 'payee', e.target.value)} className="w-24 px-1 rounded" style={{ background: theme.surfaceHover, color: theme.text }} /></td>
-                        <td className="p-2"><button onClick={() => setEditing(null)}><Check size={14} style={{ color: theme.positive }} /></button></td>
+                        <td className="py-2 px-3">
+                          <input
+                            value={tx.date}
+                            onChange={(e) => update(i, 'date', e.target.value)}
+                            className="ui-input num w-28"
+                            style={{ height: 30, fontSize: 12 }}
+                          />
+                        </td>
+                        <td className="py-2 px-3">
+                          <input
+                            type="number"
+                            value={tx.amount}
+                            onChange={(e) => update(i, 'amount', +e.target.value)}
+                            className="ui-input num w-28 text-right"
+                            style={{ height: 30, fontSize: 12 }}
+                          />
+                        </td>
+                        <td className="py-2 px-3">
+                          <select
+                            value={tx.type}
+                            onChange={(e) => update(i, 'type', e.target.value)}
+                            className="ui-input"
+                            style={{ height: 30, fontSize: 12 }}
+                          >
+                            <option>Expenses</option>
+                            <option>Income</option>
+                          </select>
+                        </td>
+                        <td className="py-2 px-3">
+                          <input
+                            value={tx.note}
+                            onChange={(e) => update(i, 'note', e.target.value)}
+                            className="ui-input w-full"
+                            style={{ height: 30, fontSize: 12 }}
+                          />
+                        </td>
+                        <td className="py-2 px-3">
+                          <input
+                            value={tx.payee}
+                            onChange={(e) => update(i, 'payee', e.target.value)}
+                            className="ui-input w-28"
+                            style={{ height: 30, fontSize: 12 }}
+                          />
+                        </td>
+                        <td className="py-2 px-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setEditing(null)}
+                            className="ui-icon-btn"
+                            aria-label="Done editing"
+                          >
+                            <Check size={16} strokeWidth={1.5} style={{ color: theme.positive }} />
+                          </button>
+                        </td>
                       </>
                     ) : (
                       <>
-                        <td className="p-2" style={{ color: theme.textFaint }}>{tx.date}</td>
-                        <td className="p-2 font-mono" style={{ color: tx.type === 'Income' ? theme.positive : theme.negative }}>{tx.amount.toLocaleString()}</td>
-                        <td className="p-2" style={{ color: theme.textFaint }}>{tx.type}</td>
-                        <td className="p-2" style={{ color: theme.text }}>
-                          {tx.duplicate && <span className="text-xs px-1.5 py-0.5 rounded mr-1" style={{ background: '#f5a62330', color: '#f5a623' }}>duplicate?</span>}
+                        <td className="py-2.5 px-4 text-xs num" style={{ color: theme.textFaint }}>
+                          {tx.date}
+                        </td>
+                        <td
+                          className="py-2.5 px-4 text-right font-medium num whitespace-nowrap"
+                          style={{
+                            color: tx.type === 'Income' ? theme.positive : theme.negative,
+                          }}
+                        >
+                          {fmt(tx.amount)}
+                        </td>
+                        <td className="py-2.5 px-4 text-xs" style={{ color: theme.textFaint }}>
+                          {tx.type}
+                        </td>
+                        <td className="py-2.5 px-4" style={{ color: theme.text }}>
+                          {tx.duplicate && (
+                            <span
+                              className="text-xs num px-1.5 py-0.5 rounded-[4px] mr-2"
+                              style={{
+                                background: theme.surfaceHover,
+                                color: theme.primary,
+                                border: `1px solid ${theme.border}`,
+                              }}
+                            >
+                              Duplicate
+                            </span>
+                          )}
                           {tx.note}
                         </td>
-                        <td className="p-2" style={{ color: theme.textMuted }}>{tx.payee}</td>
-                        <td className="p-2 flex gap-1">
-                          <button onClick={() => setEditing(i)}><Edit2 size={14} style={{ color: theme.textMuted }} /></button>
-                          <button onClick={() => remove(i)}><X size={14} style={{ color: theme.negative }} /></button>
+                        <td className="py-2.5 px-4" style={{ color: theme.textMuted }}>
+                          {tx.payee}
+                        </td>
+                        <td className="py-2.5 px-4">
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setEditing(i)}
+                              className="ui-icon-btn"
+                              aria-label="Edit row"
+                            >
+                              <Pencil size={16} strokeWidth={1.5} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => remove(i)}
+                              className="ui-icon-btn"
+                              aria-label="Remove row"
+                            >
+                              <X size={16} strokeWidth={1.5} />
+                            </button>
+                          </div>
                         </td>
                       </>
                     )}
@@ -159,17 +383,25 @@ export default function Scan() {
             </table>
           </div>
 
-          <button onClick={importAll} disabled={loading} className="px-6 py-2 rounded-lg text-sm font-semibold"
-            style={{ background: theme.primary, color: theme.bg, opacity: loading ? 0.5 : 1 }}>
-            {loading ? 'Importing...' : `Import ${transactions.length} Transaction${transactions.length > 1 ? 's' : ''}`}
+          <button
+            type="button"
+            onClick={importAll}
+            disabled={loading}
+            className="ui-btn ui-btn-primary"
+          >
+            {loading
+              ? 'Importing'
+              : `Import ${transactions.length} transaction${transactions.length > 1 ? 's' : ''}`}
           </button>
         </>
       )}
 
       {result && (
-        <div className="rounded-xl p-4" style={{ background: theme.surface, border: `1px solid ${theme.border}` }}>
-          <p style={{ color: theme.positive }}>✓ Imported {result.imported} transaction{result.imported > 1 ? 's' : ''}</p>
-        </div>
+        <InlineNotice
+          tone="positive"
+          message={`Imported ${result.imported} transaction${result.imported > 1 ? 's' : ''}`}
+          onDismiss={() => setResult(null)}
+        />
       )}
     </div>
   );

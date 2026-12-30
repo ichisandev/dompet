@@ -82,6 +82,7 @@ export const api = {
     request<any>('/reconcile', { method: 'POST', body: JSON.stringify(data) }),
 
   // Settings
+  getTheme: () => request<{ theme: string }>('/settings/theme'),
   setTheme: (theme: string) => request<any>('/settings/theme', { method: 'PUT', body: JSON.stringify({ theme }) }),
   getCycleStartDay: () => request<{ cycleStartDay: number }>('/settings/cycle-start-day'),
   setCycleStartDay: (cycleStartDay: number) => request<{ cycleStartDay: number }>('/settings/cycle-start-day', { method: 'PUT', body: JSON.stringify({ cycleStartDay }) }),
