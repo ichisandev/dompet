@@ -28,6 +28,7 @@ import { payeesRouter } from './routes/payees';
 import { importRouter } from './routes/import';
 import { uploadsRouter } from './routes/uploads';
 import { ocrRouter } from './routes/ocr';
+import { suggestRouter } from './routes/suggest';
 import { authMiddleware } from './middleware/auth';
 import { errorHandler } from './middleware/error';
 import { prisma } from './db';
@@ -65,6 +66,7 @@ app.use('/api/payees', payeesRouter);
 app.use('/api/import', importRouter);
 app.use('/api/transactions', uploadsRouter);
 app.use('/api/ocr', ocrRouter);
+app.use('/api/suggest', suggestRouter);
 
 // Serve uploaded receipts
 app.use('/uploads', express.static(resolve(__dirname, '../uploads')));
