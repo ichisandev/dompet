@@ -1,5 +1,15 @@
+import dns from 'dns';
 import express from 'express';
+// @ts-expect-error Express 4 does not catch rejected promises from async handlers
+import Layer from 'express/lib/router/layer';
 import cors from 'cors';
+
+dns.setDefaultResultOrder('ipv4first');
+
+Layer.prototype.handle_request = function (req: any, res: any, next: any) {
+  if (this.handle.length > 3) return next();
+  try { Promise.resolve(this.handle(req, res, next)).catch(next); } catch (err) { next(err); }
+};
 import dotenv from 'dotenv';
 import { resolve } from 'path';
 import { existsSync } from 'fs';
