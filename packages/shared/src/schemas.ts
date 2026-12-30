@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const createTransactionSchema = z.object({
+  id: z.string().uuid().optional(),
   accountId: z.string().uuid(),
   categoryId: z.string().uuid(),
   amount: z.number(),

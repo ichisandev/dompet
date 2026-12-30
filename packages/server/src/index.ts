@@ -30,6 +30,7 @@ import { uploadsRouter } from './routes/uploads';
 import { ocrRouter } from './routes/ocr';
 import { suggestRouter } from './routes/suggest';
 import { insightsRouter } from './routes/insights';
+import { syncRouter } from './routes/sync';
 import { webhookRouter } from './routes/webhook';
 import { authMiddleware } from './middleware/auth';
 import { errorHandler } from './middleware/error';
@@ -70,6 +71,7 @@ app.use('/api/transactions', uploadsRouter);
 app.use('/api/ocr', ocrRouter);
 app.use('/api/suggest', suggestRouter);
 app.use('/api/insights', insightsRouter);
+app.use('/api/sync', syncRouter);
 app.use('/api/webhook', webhookRouter);
 
 // Serve uploaded receipts

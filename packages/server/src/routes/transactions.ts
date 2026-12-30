@@ -146,6 +146,7 @@ transactionsRouter.post('/', async (req, res) => {
   const transaction = await prisma.transaction.create({
     data: {
       ...data,
+      id: data.id || undefined,
       date: new Date(data.date),
       labels: labelIds.length ? { create: labelIds.map((labelId) => ({ labelId })) } : undefined,
     },

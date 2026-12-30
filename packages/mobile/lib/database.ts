@@ -17,6 +17,7 @@ export async function getDb() {
         synced INTEGER DEFAULT 0, updated_at TEXT DEFAULT (datetime('now'))
       );
       CREATE TABLE IF NOT EXISTS transaction_labels (transaction_id TEXT, label_id TEXT, PRIMARY KEY (transaction_id, label_id));
+      CREATE TABLE IF NOT EXISTS pending_deletions (id TEXT PRIMARY KEY, deleted_at TEXT DEFAULT (datetime('now')));
     `);
     for (const stmt of [
       "ALTER TABLE accounts ADD COLUMN color INTEGER DEFAULT 0",
