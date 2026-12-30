@@ -28,7 +28,7 @@ pub fn draw(f: &mut Frame, app: &App) {
         .select(Tab::ALL.iter().position(|tab| *tab == app.tab).unwrap())
         .style(s!(t.text_muted))
         .highlight_style(s!(t.primary, bold))
-        .block(Block::default().borders(Borders::BOTTOM).border_style(s!(t.text_faint)).title(" Dompet 💰 ").title_style(s!(t.primary, bold)));
+        .block(Block::default().borders(Borders::BOTTOM).border_style(s!(t.text_faint)).title(" Dompet ").title_style(s!(t.primary, bold)));
     f.render_widget(tabs, chunks[0]);
 
     // For grouped tabs, split into sidebar + content

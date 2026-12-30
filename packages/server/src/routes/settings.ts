@@ -22,7 +22,7 @@ interface Settings {
 function load(): Settings {
   try {
     const s = JSON.parse(readFileSync(SETTINGS_PATH, 'utf-8'));
-    return { currency: 'IDR', locale: 'id-ID', dashboardWidgets: ['summary', 'accounts', 'expenses', 'cashflow', 'networth', 'recent'], ...s };
+    return { theme: DEFAULT_THEME, cycleStartDay: 1, currency: 'IDR', locale: 'id-ID', dashboardWidgets: ['summary', 'accounts', 'expenses', 'cashflow', 'networth', 'recent'], ...s };
   } catch {
     return { theme: DEFAULT_THEME, cycleStartDay: 1, currency: 'IDR', locale: 'id-ID', dashboardWidgets: ['summary', 'accounts', 'expenses', 'cashflow', 'networth', 'recent'] };
   }

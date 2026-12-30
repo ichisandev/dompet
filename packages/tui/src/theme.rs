@@ -22,10 +22,11 @@ fn hex(s: &str) -> Color {
     Color::Rgb(r, g, b)
 }
 
-pub const THEME_COUNT: usize = 10;
+pub const THEME_COUNT: usize = 11;
 
 pub fn all_themes() -> [Theme; THEME_COUNT] {
     [
+        Theme { name: "ledger",     bg: hex("#141415"), surface: hex("#19191b"), text: hex("#ededed"), text_muted: hex("#a1a1a6"), text_faint: hex("#85858b"), primary: hex("#d4a054"), positive: hex("#4cc38a"), negative: hex("#e5484d"), yellow: hex("#d4a054") },
         Theme { name: "rosepine",   bg: hex("#191724"), surface: hex("#1f1d2e"), text: hex("#e0def4"), text_muted: hex("#908caa"), text_faint: hex("#6e6a86"), primary: hex("#c4a7e7"), positive: hex("#9ccfd8"), negative: hex("#eb6f92"), yellow: hex("#f6c177") },
         Theme { name: "nord",       bg: hex("#2e3440"), surface: hex("#3b4252"), text: hex("#eceff4"), text_muted: hex("#d8dee9"), text_faint: hex("#4c566a"), primary: hex("#88c0d0"), positive: hex("#a3be8c"), negative: hex("#bf616a"), yellow: hex("#ebcb8b") },
         Theme { name: "catppuccin", bg: hex("#1e1e2e"), surface: hex("#313244"), text: hex("#cdd6f4"), text_muted: hex("#a6adc8"), text_faint: hex("#585b70"), primary: hex("#cba6f7"), positive: hex("#a6e3a1"), negative: hex("#f38ba8"), yellow: hex("#f9e2af") },

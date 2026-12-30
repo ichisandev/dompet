@@ -334,7 +334,7 @@ impl App {
         // Sync theme from server on first load
         if self.current_theme.is_empty() {
             if let Ok(v) = self.api.get_theme().await {
-                let name = v.get("theme").and_then(|v| v.as_str()).unwrap_or("rosepine");
+                let name = v.get("theme").and_then(|v| v.as_str()).unwrap_or("ledger");
                 let themes = theme::all_themes();
                 if let Some(idx) = themes.iter().position(|t| t.name == name) {
                     self.set_theme_idx(idx);
@@ -441,7 +441,7 @@ impl App {
     async fn load_settings(&mut self) {
         if let Ok(d) = self.api.get_cycle_start_day().await { self.cycle_start_day = d; }
         if let Ok(v) = self.api.get_theme().await {
-            let name = v.get("theme").and_then(|v| v.as_str()).unwrap_or("rosepine");
+            let name = v.get("theme").and_then(|v| v.as_str()).unwrap_or("ledger");
             self.current_theme = name.to_string();
             let themes = theme::all_themes();
             if let Some(idx) = themes.iter().position(|t| t.name == name) {
