@@ -11,3 +11,5 @@ packages/tui/target
 packages/server/settings.json
 packages/server/uploads
 SESSION_NOTES.md
+
+*.tsbuildinfo
