@@ -194,10 +194,12 @@ Server variables go in `packages/server/.env` (template: `packages/server/.env.e
 # Auto-deletes backups older than 7 days
 ```
 
-With pm2 (hourly automatic):
+To run it hourly, add a cron entry (adjust the path):
 ```bash
-pm2 start ecosystem.config.cjs
+0 * * * * /path/to/dompet/scripts/backup.sh
 ```
+
+Recurring transactions need no separate process. The server processes them hourly on its own.
 
 ## License
 
