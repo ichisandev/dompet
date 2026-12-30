@@ -137,6 +137,7 @@ model RecurringTransaction {
   frequency   String   @default("monthly")
   dayOfMonth  Int      @default(1) @map("day_of_month")
   dayOfWeek   Int      @default(1) @map("day_of_week")
+  daysOfWeek  String   @default("") @map("days_of_week")
   nextDue     DateTime @map("next_due")
   enabled     Boolean  @default(true)
   createdAt   DateTime @default(now()) @map("created_at")
