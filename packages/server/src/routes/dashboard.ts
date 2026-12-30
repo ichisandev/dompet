@@ -10,28 +10,32 @@ const hiddenFilter = { account: { hidden: false } };
 const noTransfers = { transfer: false };
 
 dashboardRouter.get('/balances', async (req, res) => {
-  const accounts = await prisma.account.findMany({ where: { deletedAt: null } });
-  const goldPrice = await getGoldPrice();
-  const rates = await getExchangeRates();
+  const [accounts, sums, goldPrice, rates] = await Promise.all([
+    prisma.account.findMany({ where: { deletedAt: null } }),
+    prisma.transaction.groupBy({
+      by: ['accountId'],
+      where: { deletedAt: null },
+      _sum: { amount: true },
+    }),
+    getGoldPrice(),
+    getExchangeRates(),
+  ]);
   const targetCurrency = (req.query.currency as string) || 'IDR';
-  const balances = await Promise.all(
-    accounts.map(async (a) => {
-      const result = await prisma.transaction.aggregate({
-        where: { accountId: a.id, deletedAt: null },
-        _sum: { amount: true },
-      });
-      const rawBalance = a.initialBalance + (result._sum.amount || 0);
-      const isGold = a.assetType === 'gold';
-      const nativeBalance = isGold ? rawBalance * goldPrice.buyback : rawBalance;
-      const convertedBalance = convert(nativeBalance, a.currency, targetCurrency, rates);
-      return {
-        ...a,
-        balance: nativeBalance,
-        convertedBalance: Math.round(convertedBalance),
-        ...(isGold && { grams: rawBalance, goldPrice: goldPrice.buyback }),
-      };
-    })
-  );
+  const sumMap = new Map(sums.map((s) => [s.accountId, s._sum.amount || 0]));
+
+  const balances = accounts.map((a) => {
+    const txSum = sumMap.get(a.id) || 0;
+    const rawBalance = a.initialBalance + txSum;
+    const isGold = a.assetType === 'gold';
+    const nativeBalance = isGold ? rawBalance * goldPrice.buyback : rawBalance;
+    const convertedBalance = convert(nativeBalance, a.currency, targetCurrency, rates);
+    return {
+      ...a,
+      balance: nativeBalance,
+      convertedBalance: Math.round(convertedBalance),
+      ...(isGold && { grams: rawBalance, goldPrice: goldPrice.buyback }),
+    };
+  });
   res.json(balances);
 });
 
