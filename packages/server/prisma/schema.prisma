@@ -64,6 +64,7 @@ model Transaction {
   note             String    @default("")
   date             DateTime
   transfer         Boolean   @default(false)
+  pairedTransactionId String? @map("paired_transaction_id")
   payee            String    @default("")
   warrantyInMonths Int       @default(0) @map("warranty_in_months")
   receiptPath      String?   @map("receipt_path")
@@ -75,6 +76,15 @@ model Transaction {
   category Category         @relation(fields: [categoryId], references: [id])
   labels   TransactionLabel[]
 
+  pairedTransaction   Transaction?  @relation("TransactionPair", fields: [pairedTransactionId], references: [id])
+  pairedByTransaction Transaction[] @relation("TransactionPair")
+
+  @@index([accountId, deletedAt])
+  @@index([accountId, date, deletedAt])
+  @@index([categoryId, date, deletedAt])
+  @@index([date, deletedAt])
+  @@index([categoryId, type, date])
+  @@index([payee])
   @@map("transactions")
 }
 

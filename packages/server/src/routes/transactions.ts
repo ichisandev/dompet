@@ -53,9 +53,16 @@ transactionsRouter.get('/trash', async (req, res) => {
 });
 
 transactionsRouter.patch('/:id/restore', async (req, res) => {
-  const tx = await prisma.transaction.update({
-    where: { id: req.params.id },
+  const existing = await prisma.transaction.findUnique({ where: { id: req.params.id }, select: { pairedTransactionId: true } });
+  const idsToRestore = [req.params.id];
+  if (existing?.pairedTransactionId) idsToRestore.push(existing.pairedTransactionId);
+
+  await prisma.transaction.updateMany({
+    where: { id: { in: idsToRestore } },
     data: { deletedAt: null },
+  });
+  const tx = await prisma.transaction.findUnique({
+    where: { id: req.params.id },
     include: { account: true, category: true },
   });
   res.json(tx);
@@ -108,6 +115,22 @@ transactionsRouter.post('/split', async (req, res) => {
 
 transactionsRouter.post('/', async (req, res) => {
   const { labelIds, ...data } = createTransactionSchema.parse(req.body);
+
+  // Safeguard: verify account exists and is not soft-deleted
+  const account = await prisma.account.findFirst({
+    where: { id: data.accountId, deletedAt: null },
+  });
+  if (!account) {
+    return res.status(400).json({ error: 'Selected account does not exist or has been deleted' });
+  }
+
+  // Safeguard: verify category exists
+  const category = await prisma.category.findUnique({
+    where: { id: data.categoryId },
+  });
+  if (!category) {
+    return res.status(400).json({ error: 'Selected category does not exist' });
+  }
   const txDate = new Date(data.date);
 
   // Dedup: check for identical transaction within 1 minute
@@ -199,8 +222,13 @@ transactionsRouter.put('/:id', async (req, res) => {
 });
 
 transactionsRouter.delete('/:id', async (req, res) => {
-  await prisma.transaction.update({ where: { id: req.params.id }, data: { deletedAt: new Date() } });
-  res.json({ success: true });
+  const existing = await prisma.transaction.findUnique({ where: { id: req.params.id }, select: { pairedTransactionId: true } });
+  const idsToDelete = [req.params.id];
+  if (existing?.pairedTransactionId) idsToDelete.push(existing.pairedTransactionId);
+
+  const now = new Date();
+  await prisma.transaction.updateMany({ where: { id: { in: idsToDelete } }, data: { deletedAt: now } });
+  res.json({ success: true, ids: idsToDelete });
 });
 
 transactionsRouter.post('/bulk', async (req, res) => {

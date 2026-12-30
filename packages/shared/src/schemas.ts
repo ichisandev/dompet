@@ -9,6 +9,7 @@ export const createTransactionSchema = z.object({
   note: z.string().default(''),
   date: z.string(),
   transfer: z.boolean().default(false),
+  pairedTransactionId: z.string().uuid().nullable().optional(),
   payee: z.string().default(''),
   warrantyInMonths: z.number().int().default(0),
   labelIds: z.array(z.string().uuid()).default([]),
