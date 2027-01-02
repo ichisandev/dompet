@@ -620,7 +620,7 @@ function TransactionForm({ theme, accounts, categories, labels, initial, onSave,
   const [form, setForm] = useState({
     accountId: initial?.accountId || lastAcc,
     categoryId: initial?.categoryId || lastCat,
-    amount: initial ? Math.abs(initial.amount) : 0,
+    amount: initial ? String(Math.abs(initial.amount)) : '',
     type: initial?.type || 'Expenses',
     paymentType: initial?.paymentType || 'CASH',
     note: initial?.note || '',
@@ -633,11 +633,13 @@ function TransactionForm({ theme, accounts, categories, labels, initial, onSave,
   const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v }));
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    const amt = parseFloat(form.amount);
+    if (!(amt > 0)) return;
     localStorage.setItem('dompet-last-account', form.accountId);
     localStorage.setItem('dompet-last-category', form.categoryId);
     onSave({
       ...form,
-      amount: form.type === 'Expenses' ? -Math.abs(form.amount) : Math.abs(form.amount),
+      amount: form.type === 'Expenses' ? -amt : amt,
     });
   };
 
@@ -683,7 +685,9 @@ function TransactionForm({ theme, accounts, categories, labels, initial, onSave,
               type="number"
               step="any"
               value={form.amount}
-              onChange={(e) => set('amount', parseFloat(e.target.value) || 0)}
+              onChange={(e) => set('amount', e.target.value)}
+              placeholder="0"
+              min="0"
               className="ui-input num w-full"
               required
             />
