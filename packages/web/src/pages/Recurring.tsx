@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import { formatDate } from '../lib/utils';
+import { formatDate, parsePositiveAmount } from '../lib/utils';
 import { useTheme } from '../lib/theme';
 import { useCurrency } from '../lib/currency';
 import { InlineNotice, LedgerStamp, PageHeader } from '../components/ui';
@@ -38,11 +38,11 @@ export default function Recurring() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.accountId || !form.categoryId || !form.amount || !form.nextDue) return;
-    const amount = parseFloat(form.amount);
+    const amount = parsePositiveAmount(form.amount);
+    if (!form.accountId || !form.categoryId || amount === null || !form.nextDue) return;
     await api.createRecurring({
       ...form,
-      amount: form.type === 'Expenses' ? -Math.abs(amount) : Math.abs(amount),
+      amount: form.type === 'Expenses' ? -amount : amount,
       dayOfMonth: parseInt(form.dayOfMonth) || 1,
       daysOfWeek: form.frequency === 'weekdays' ? form.daysOfWeek.join(',') : '',
     });

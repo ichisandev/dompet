@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
+import { parsePositiveAmount } from '../lib/utils';
 import { useTheme } from '../lib/theme';
 import { useCurrency } from '../lib/currency';
 import { PageHeader } from '../components/ui';
@@ -29,10 +30,11 @@ export default function Budgets() {
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !amount || !selectedCats.length) return;
+    const parsedAmount = parsePositiveAmount(amount);
+    if (!name.trim() || parsedAmount === null || !selectedCats.length) return;
     await api.setBudget({
       name: name.trim(),
-      amount: parseFloat(amount),
+      amount: parsedAmount,
       threshold: parseInt(threshold) || 80,
       categoryIds: selectedCats,
     });

@@ -89,7 +89,9 @@ export default function Scan() {
           payee: tx.payee,
         });
         imported++;
-      } catch {}
+      } catch {
+        // skip failed row so remaining scanned transactions still import
+      }
     }
     setResult({ imported });
     setTransactions([]);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
+import { parseNonZeroAmount, parsePositiveAmount } from '../lib/utils';
 import { useTheme } from '../lib/theme';
 import { useCurrency } from '../lib/currency';
 import { PageHeader } from '../components/ui';
@@ -23,10 +24,11 @@ export default function Goals() {
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !target) return;
+    const targetAmount = parsePositiveAmount(target);
+    if (!name.trim() || targetAmount === null) return;
     await api.createGoal({
       name: name.trim(),
-      targetAmount: parseFloat(target),
+      targetAmount,
       deadline: deadline || undefined,
     });
     setName('');
@@ -37,8 +39,8 @@ export default function Goals() {
   };
 
   const contribute = async (id: string) => {
-    const amt = parseFloat(contributeAmount);
-    if (!amt) return;
+    const amt = parseNonZeroAmount(contributeAmount);
+    if (amt === null) return;
     await api.contributeGoal(id, amt);
     setContributeId(null);
     setContributeAmount('');

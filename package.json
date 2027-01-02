@@ -7,6 +7,8 @@
   "scripts": {
     "dev:server": "npm run dev -w @dompet/server",
     "dev:web": "npm run dev -w @dompet/web",
+    "lint": "npm run lint -w @dompet/web",
+    "test": "npm test -w @dompet/shared && npm test -w @dompet/server && npm test -w @dompet/web",
     "seed": "npm run seed -w @dompet/server",
     "db:migrate": "npm run db:migrate -w @dompet/server",
     "db:generate": "npm run db:generate -w @dompet/server"
@@ -15,5 +17,8 @@
     "@types/multer": "^2.1.0",
     "express-rate-limit": "^8.4.1",
     "multer": "^2.1.1"
+  },
+  "devDependencies": {
+    "tsx": "4.19.4"
   }
 }

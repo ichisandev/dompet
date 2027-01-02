@@ -123,7 +123,7 @@ async function parseLlm(imagePath: string, config: { url: string; apiKey: string
 }
 
 // Heuristic parser for e-wallet history text (Tesseract fallback)
-function parseHistoryText(text: string): any[] {
+export function parseHistoryText(text: string): any[] {
   const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
   const transactions: any[] = [];
   const amountRe = /[+-]?\s*(?:Rp\.?\s*)?[\d.,]+(?:\.\d{2,3})?/i;
@@ -134,7 +134,8 @@ function parseHistoryText(text: string): any[] {
     const dateMatch = line.match(dateRe);
     if (dateMatch) currentDate = normalizeDate(dateMatch[1]);
 
-    const amountMatch = line.match(amountRe);
+    const lineWithoutDate = line.replace(dateRe, '');
+    const amountMatch = lineWithoutDate.match(amountRe);
     if (amountMatch) {
       const raw = amountMatch[0];
       const amount = parseAmount(raw);
@@ -144,7 +145,7 @@ function parseHistoryText(text: string): any[] {
           date: currentDate || new Date().toISOString().slice(0, 10),
           amount,
           type: isIncome ? 'Income' : 'Expenses',
-          note: line.replace(amountRe, '').replace(dateRe, '').trim().slice(0, 100),
+          note: lineWithoutDate.replace(amountRe, '').trim().slice(0, 100),
           payee: '',
         });
       }
@@ -154,7 +155,7 @@ function parseHistoryText(text: string): any[] {
 }
 
 // Heuristic parser for single receipt
-function parseReceiptText(text: string): any {
+export function parseReceiptText(text: string): any {
   const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
   const dateRe = /(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4})/;
   const totalRe = /(?:total|grand total|jumlah|bayar|amount)[:\s]*(?:Rp\.?\s*)?([\d.,]+)/i;
@@ -181,7 +182,7 @@ function parseReceiptText(text: string): any {
   return { date, amount, type: 'Expenses', note: lines.slice(0, 3).join(' ').slice(0, 100), payee: payee.slice(0, 50) };
 }
 
-function parseAmount(s: string): number {
+export function parseAmount(s: string): number {
   const cleaned = s.replace(/[^\d.,]/g, '');
   // Handle Indonesian format: 1.000.000 or 1,000,000
   if (cleaned.includes('.') && cleaned.split('.').pop()!.length === 3) return parseFloat(cleaned.replace(/\./g, ''));
@@ -189,7 +190,7 @@ function parseAmount(s: string): number {
   return parseFloat(cleaned.replace(/,/g, '')) || 0;
 }
 
-function normalizeDate(s: string): string {
+export function normalizeDate(s: string): string {
   const parts = s.split(/[\/\-\.]/);
   if (parts.length !== 3) return new Date().toISOString().slice(0, 10);
   let [a, b, c] = parts.map(Number);

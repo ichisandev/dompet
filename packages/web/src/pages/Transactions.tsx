@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api';
-import { formatDate, toInputDate } from '../lib/utils';
+import { buildTransactionPayload, formatDate, parsePositiveAmount, toInputDate } from '../lib/utils';
 import { useTheme } from '../lib/theme';
 import { useCurrency } from '../lib/currency';
 import { InlineNotice, LedgerStamp, PageHeader } from '../components/ui';
@@ -36,7 +36,8 @@ export default function Transactions() {
   const toggleSelect = (id: string) =>
     setSelected((s) => {
       const n = new Set(s);
-      n.has(id) ? n.delete(id) : n.add(id);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
       return n;
     });
 
@@ -245,11 +246,12 @@ export default function Transactions() {
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            if (!tfFrom || !tfTo || !tfAmount || tfFrom === tfTo) return;
+            const amount = parsePositiveAmount(tfAmount);
+            if (!tfFrom || !tfTo || amount === null || tfFrom === tfTo) return;
             await api.createTransfer({
               fromAccountId: tfFrom,
               toAccountId: tfTo,
-              amount: parseFloat(tfAmount),
+              amount,
               note: tfNote,
             });
             setTfAmount('');
@@ -633,14 +635,11 @@ function TransactionForm({ theme, accounts, categories, labels, initial, onSave,
   const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v }));
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const amt = parseFloat(form.amount);
-    if (!(amt > 0)) return;
+    const payload = buildTransactionPayload(form);
+    if (!payload) return;
     localStorage.setItem('dompet-last-account', form.accountId);
     localStorage.setItem('dompet-last-category', form.categoryId);
-    onSave({
-      ...form,
-      amount: form.type === 'Expenses' ? -amt : amt,
-    });
+    onSave(payload);
   };
 
   return (
@@ -799,14 +798,17 @@ function SplitForm({ theme, accounts, categories, onSave, onClose }: any) {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const valid = splits.filter((s) => s.categoryId && parseFloat(s.amount) > 0);
+    const valid = splits.flatMap((s) => {
+      const amount = parsePositiveAmount(s.amount);
+      return s.categoryId && amount !== null ? [{ categoryId: s.categoryId, amount }] : [];
+    });
     if (!valid.length) return;
     onSave({
       accountId,
       date,
       note,
       type,
-      splits: valid.map((s) => ({ categoryId: s.categoryId, amount: parseFloat(s.amount) })),
+      splits: valid,
     });
   };
 

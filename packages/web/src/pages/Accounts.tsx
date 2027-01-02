@@ -70,7 +70,6 @@ export default function Accounts() {
         style={{ background: theme.surface, border: `1px solid ${theme.border}` }}
       >
         {accounts.map((a, idx) => {
-          const accent = theme.accent[a.color % theme.accent.length];
           const isGold = a.assetType === 'gold';
           return (
             <div

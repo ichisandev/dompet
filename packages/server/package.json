@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
+    "test": "tsx --test 'src/**/*.test.ts'",
     "seed": "tsx src/seed.ts",
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate"
